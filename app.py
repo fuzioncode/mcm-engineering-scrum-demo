@@ -37,7 +37,43 @@ st.markdown("""
         color: #e2e8f0 !important;
     }
 
-    /* Theme-Proof Light Cards (Forces dark text in both Dark & Light Mode) */
+    /* Guided Step-by-Step Banner (Theme-Proof) */
+    .guide-banner {
+        background-color: #eff6ff !important;
+        color: #0f172a !important;
+        border: 1px solid #93c5fd !important;
+        border-left: 6px solid #2563eb !important;
+        border-radius: 10px;
+        padding: 0.95rem 1.15rem;
+        margin-bottom: 1.1rem;
+    }
+    .guide-banner h4 {
+        margin: 0 0 0.45rem 0;
+        color: #1e3a8a !important;
+        font-size: 1.02rem;
+    }
+    .guide-banner p, .guide-banner li, .guide-banner span {
+        color: #0f172a !important;
+        font-size: 0.91rem;
+        line-height: 1.45;
+    }
+    .guide-banner strong {
+        color: #1d4ed8 !important;
+    }
+    .step-pill {
+        display: inline-block;
+        background-color: #1d4ed8 !important;
+        color: #ffffff !important;
+        font-weight: 700;
+        font-size: 0.76rem;
+        padding: 2px 8px;
+        border-radius: 999px;
+        margin-right: 6px;
+        text-transform: uppercase;
+        letter-spacing: 0.03em;
+    }
+
+    /* Theme-Proof Light Cards */
     .role-card {
         background-color: #f8fafc !important;
         color: #0f172a !important;
@@ -95,7 +131,7 @@ st.markdown("""
 """, unsafe_allow_html=True)
 
 # ---------------------------------------------------------
-# HELPER: QR CODE GENERATOR
+# HELPER: QR CODE GENERATOR & GUIDANCE CALLOUTS
 # ---------------------------------------------------------
 def make_qr_bytes(target_url: str) -> bytes:
     qr = qrcode.QRCode(
@@ -110,6 +146,19 @@ def make_qr_bytes(target_url: str) -> bytes:
     buf = io.BytesIO()
     img.save(buf, format="PNG")
     return buf.getvalue()
+
+def render_view_guide(title: str, purpose: str, steps: list[tuple[str, str]]):
+    steps_html = "".join(
+        f'<div style="margin-top:0.35rem;"><span class="step-pill">{step_label}</span> <span>{step_desc}</span></div>'
+        for step_label, step_desc in steps
+    )
+    st.markdown(f"""
+    <div class="guide-banner">
+        <h4>🧭 {title}</h4>
+        <p style="margin:0 0 0.45rem 0;"><strong>Why this view matters:</strong> {purpose}</p>
+        {steps_html}
+    </div>
+    """, unsafe_allow_html=True)
 
 # ---------------------------------------------------------
 # DEFAULT SEED DATA (FOR ONE-CLICK DEMO RESET)
@@ -357,10 +406,14 @@ st.markdown(f"""
 # VIEW 1: PRESENTATION QR HUB (FOR BYRON & WES TO SCAN)
 # =========================================================
 if selected_key == "hub":
-    st.subheader("📱 Interactive Lunch Presentation Hub — Scan to Explore Any Role")
-    st.write(
-        "Scan the **Master Presentation QR Code** on the left to open the interactive switcher on your phone, "
-        "or scan any **Role-Specific QR Code** on the right to jump directly into that person's daily workflow."
+    render_view_guide(
+        title="How to Navigate This Interactive Prototype",
+        purpose="Gives leadership and engineers instant, role-tailored access via QR codes without complex logins or software bloat.",
+        steps=[
+            ("Step 1 — Scan", "Point a phone camera at the Master QR Code on the left (or any individual Role QR Code on the right) to open that workflow on mobile."),
+            ("Step 2 — Test Live", "Try moving a switchgear project forward in the Design Engineer view, flagging a blocker, or simulating an ERP BOM sync in the COO view."),
+            ("Step 3 — Reset Anytime", "Use the 'Reset Demo to Default State' button in the left sidebar to restore all default projects and metrics."),
+        ],
     )
 
     col_master, col_roles = st.columns([1.1, 2.2], gap="large")
@@ -373,18 +426,17 @@ if selected_key == "hub":
         st.image(make_qr_bytes(hub_url), width=230)
         st.code(hub_url, language="text")
         st.markdown(
-            "**Live Sync:** Changes made in the Design Engineer view (moving cards, flagging blockers) "
-            "immediately reflect in the Manager & COO views."
+            "**What happens next:** Every role shares live data—updating a task stage or blocker in one view immediately updates the Executive and Manager dashboards."
         )
         st.markdown("</div>", unsafe_allow_html=True)
 
     with col_roles:
         r1, r2 = st.columns(2)
         role_cards = [
-            ("coo", "🏢 Byron Black (COO / Executive)", "Business Value vs. Velocity, ERP staging link & payload sync, and Enoch throughput KPIs."),
-            ("manager", "🧭 Wes Johnson (Eng. Manager)", "Assign Business Value, skill-fit matrix, engineer upskilling plans & tool friction logs."),
-            ("engineer", "⚡ Design Engineer (Standup QR)", "15-second QR sign-in, hardware Scrum stages, SMART sprint goals & 1-tap blocker alerts."),
-            ("cross_team", "🤝 Sales, Mech & Shop Floor", "Sales Definition-of-Ready gate, Mechanical busbar clearance sync & Fab RFI feedback loop."),
+            ("coo", "🏢 Byron Black (COO / Executive)", "See real-time Enoch throughput KPIs, Business Value rankings, and test how validated eBOMs stage into Oracle ERP."),
+            ("manager", "🧭 Wes Johnson (Eng. Manager)", "Score Business Value, match tasks to engineer skills, create sprint items, and track team tooling/coaching needs."),
+            ("engineer", "⚡ Design Engineer (Standup QR)", "15-second QR standup check-in: inspect SMART sprint criteria, advance Scrum stages, and flag blockers in 1 tap."),
+            ("cross_team", "🤝 Sales, Mech & Shop Floor", "Verify Sales 'Definition of Ready' gates, Mechanical busbar clearances, and shop-floor RFI feedback loops."),
         ]
         for idx, (r_key, r_title, r_desc) in enumerate(role_cards):
             target_col = r1 if idx % 2 == 0 else r2
@@ -409,7 +461,15 @@ if selected_key == "hub":
 # VIEW 2: BYRON BLACK (COO / EXECUTIVE & ERP BRIDGE)
 # =========================================================
 elif selected_key == "coo":
-    st.subheader("🏢 Executive Throughput & ERP Integration Bridge (COO View)")
+    render_view_guide(
+        title="Executive Throughput & ERP Staging Bridge (COO View)",
+        purpose="Protects MCM's ERP and shop floor from incomplete BOMs while giving leadership real-time visibility into sprint throughput and high-value orders.",
+        steps=[
+            ("Step 1 — Review KPIs", "Check the top executive strip for active sprint points, ERP Gate 1 BOM readiness, Peer QC pass rate, and escalated blockers."),
+            ("Step 2 — Test ERP Sync", "Select your target ERP (Oracle/NetSuite, SAP, Epicor, or Sage), pick a switchgear job, and click 'Simulate ERP Staging Sync' to inspect the validated JSON payload."),
+            ("Step 3 — Check Value Alignment", "Switch to the 'Business Value vs. Engineering Effort' tab to verify that top-margin jobs get priority engineering capacity."),
+        ],
+    )
 
     open_blockers = sum(1 for i in st.session_state.backlog_items if i["blocker"].strip())
     synced_count = sum(1 for i in st.session_state.backlog_items if i["erp_synced"])
@@ -507,13 +567,21 @@ elif selected_key == "coo":
 # VIEW 3: WES JOHNSON (ENGINEERING MANAGER & COACHING)
 # =========================================================
 elif selected_key == "manager":
-    st.subheader("🧭 Design Engineering Manager Command Center")
+    render_view_guide(
+        title="Engineering Manager Command Center (Prioritization, Skill Fit & Enablement)",
+        purpose="Turns Scrum into a coaching and capacity-planning tool—matching the right engineer to each switchgear lineup while eliminating CAD/ERP bottlenecks.",
+        steps=[
+            ("Step 1 — Score & Assign", "Use Tab 1 to set Business Value (1–100), Hardware Story Points, and assign or pair an engineer based on velocity and skill fit."),
+            ("Step 2 — Add Backlog Work", "Use Tab 2 to create a new switchgear deliverable with built-in SMART criteria and watch it appear immediately on the Engineer board."),
+            ("Step 3 — Coach & Unblock", "Use Tabs 3 & 4 to review the Competency Heatmap, update individual upskilling plans, and resolve tool/CAD friction logged by engineers."),
+        ],
+    )
 
     t_assign, t_new, t_skills, t_tools = st.tabs([
-        "🎯 Assign Value & Engineer Fit",
-        "➕ Add Test Backlog Item",
-        "📈 Competency Matrix & Coaching",
-        "🛠️ Tooling & Friction Log",
+        "🎯 1. Assign Value & Engineer Fit",
+        "➕ 2. Add Test Backlog Item",
+        "📈 3. Competency Matrix & Coaching",
+        "🛠️ 4. Tooling & Friction Log",
     ])
 
     with t_assign:
@@ -613,12 +681,21 @@ elif selected_key == "manager":
 # VIEW 4: DESIGN ENGINEER (QR STANDUP & SMART GOAL BOARD)
 # =========================================================
 elif selected_key == "engineer":
-    st.subheader("⚡ Design Engineer Daily Standup & SMART Sprint Board")
+    render_view_guide(
+        title="Design Engineer 30-Second Daily Standup & SMART Sprint Workflow",
+        purpose="Eliminates status-meeting overhead so engineers stay focused on schematics while making deliverables, deadlines, and roadblocks unmistakable.",
+        steps=[
+            ("Step 1 — QR Check-In", "Select your name below to verify your sprint hour load (WIP limit) and filter your active switchgear lineups."),
+            ("Step 2 — Verify SMART Criteria", "Expand 'View SMART Sprint Goal Criteria' on any card to confirm exact deliverables (Specific), Peer QC gates (Measurable), and sprint due dates (Time-Bound)."),
+            ("Step 3 — Advance Stage or Flag Blocker", "Use the 'Scrum Stage' dropdown on the right to move work toward Fabrication Release, or type an impediment in 'Flag Blocker / RFI' to alert your manager immediately."),
+            ("Step 4 — Request Better Tools", "Open the bottom drawer anytime to log missing CAD blocks, template needs, or workstation improvements."),
+        ],
+    )
 
     c_login, c_qr = st.columns([2, 1])
     with c_login:
         active_eng = st.selectbox(
-            "Quick QR Standup Check-In (Tap Your Name):",
+            "Step 1 — Quick QR Standup Check-In (Tap Your Name):",
             [e["name"] for e in st.session_state.engineers],
         )
         eng_profile = next(e for e in st.session_state.engineers if e["name"] == active_eng)
@@ -631,7 +708,7 @@ elif selected_key == "engineer":
         st.image(make_qr_bytes(f"{st.session_state.base_app_url.rstrip('/')}/?view=engineer"), width=110)
 
     st.divider()
-    st.markdown("#### My Active Sprint Backlog & SMART Goals")
+    st.markdown("#### Step 2 & 3 — My Active Sprint Backlog & SMART Goals")
 
     for idx, item in enumerate(st.session_state.backlog_items):
         with st.container(border=True):
@@ -659,7 +736,7 @@ elif selected_key == "engineer":
             with top_r:
                 curr_stage_idx = STAGES.index(item["stage"])
                 updated_stage = st.selectbox(
-                    "Scrum Stage:",
+                    "Update Scrum Stage:",
                     STAGES,
                     index=curr_stage_idx,
                     key=f"stage_{item['id']}",
@@ -680,7 +757,7 @@ elif selected_key == "engineer":
                     st.session_state.demo_dirty = True
                     st.rerun()
 
-    with st.expander("🛠️ Request a Tool, CAD Template, or Environment Improvement"):
+    with st.expander("🛠️ Step 4 — Request a Tool, CAD Template, or Environment Improvement"):
         col_f1, col_f2 = st.columns([1, 2])
         f_cat = col_f1.selectbox("Category:", ["CAD Library / Automation", "ERP / BOM Sync", "Sales Spec Clarity", "Workstation / Hardware"])
         f_txt = col_f2.text_input("What would help you move faster?", placeholder="e.g., Auto-export terminal block schedule to CSV")
@@ -700,7 +777,16 @@ elif selected_key == "engineer":
 # VIEW 5: CROSS-TEAM MCM SYNC (SALES, MECH & SHOP FLOOR)
 # =========================================================
 elif selected_key == "cross_team":
-    st.subheader("🤝 Cross-Department Handoffs (Sales, Mechanical, Purchasing & Shop Floor)")
+    render_view_guide(
+        title="Cross-Department Alignment (Sales, Mechanical, Purchasing & Shop Floor)",
+        purpose="Stops incomplete quote handoffs, busbar clearance collisions, and repeat shop-floor RFIs before they disrupt Enoch manufacturing.",
+        steps=[
+            ("Gate 1 — Sales Input", "Verify that single-line diagrams, kAIC fault ratings, and NEMA footprints are locked before a job enters the engineering sprint."),
+            ("Gate 2 — Mechanical Sync", "Confirm copper busbar phase clearances and enclosure cutouts with Mechanical Engineering prior to releasing sheet-metal drawings."),
+            ("Gate 3 — Shop-Floor Loop", "Track fabrication RFIs back into the Peer QC checklist so every floor lesson prevents future drawing redlines."),
+        ],
+    )
+
     c1, c2, c3 = st.columns(3)
     with c1:
         st.markdown("#### 1. Sales 'Definition of Ready'")
@@ -723,8 +809,15 @@ elif selected_key == "cross_team":
 # VIEW 6: FIRST 90-DAY 'NO-SHOCK' ROLLOUT PLAN
 # =========================================================
 elif selected_key == "rollout_90":
-    st.subheader("🗓️ First 90-Day 'No-Shock' Implementation Roadmap")
-    st.write("Designed to earn engineer buy-in first by removing their daily bottlenecks before introducing sprint metrics.")
+    render_view_guide(
+        title="First 90-Day 'No-Shock' Implementation Roadmap",
+        purpose="Protects active Enoch deliveries and earns engineer buy-in by fixing daily friction first before introducing sprint metrics.",
+        steps=[
+            ("Days 1–30", "Shadow engineers, map active jobs visually, and remove their top 3 CAD/handoff bottlenecks with zero meeting overload."),
+            ("Days 31–60", "Launch 10-minute QR standups, SMART sprint commitments, ERP Gate 1 long-lead BOM releases, and Peer QC checklists."),
+            ("Days 61–90", "Deliver predictable sprint velocity forecasts to Sales & Operations, pair engineers for cross-training, and connect BI reporting."),
+        ],
+    )
 
     p1, p2, p3 = st.columns(3, gap="medium")
     with p1:
