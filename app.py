@@ -636,4 +636,125 @@ elif selected_key == "engineer":
     for idx, item in enumerate(st.session_state.backlog_items):
         with st.container(border=True):
             top_l, top_r = st.columns([2.2, 1])
-            with top_l
+            with top_l:
+                st.markdown(f"**{item['id']} — {item['title']}**")
+                st.caption(f"Customer: {item['customer']} | Owner: {item['owner']} | Effort: {item['story_points']} pts ({item['est_hours']} hrs)")
+                if item["blocker"]:
+                    st.markdown(f'<span class="blocker-badge">🚨 BLOCKER: {item["blocker"]}</span>', unsafe_allow_html=True)
+                else:
+                    st.markdown('<span class="ready-badge">✅ On Track — No Impediments</span>', unsafe_allow_html=True)
+
+                with st.expander("📋 View SMART Sprint Goal Criteria", expanded=(idx == 0)):
+                    s = item["smart"]
+                    st.markdown(f"""
+                    <div class="smart-box">
+                        <div><strong>S (Specific):</strong> {s['S']}</div>
+                        <div><strong>M (Measurable):</strong> {s['M']}</div>
+                        <div><strong>A (Achievable):</strong> {s['A']}</div>
+                        <div><strong>R (Relevant):</strong> {s['R']}</div>
+                        <div><strong>T (Time-Bound):</strong> {s['T']}</div>
+                    </div>
+                    """, unsafe_allow_html=True)
+
+            with top_r:
+                curr_stage_idx = STAGES.index(item["stage"])
+                updated_stage = st.selectbox(
+                    "Scrum Stage:",
+                    STAGES,
+                    index=curr_stage_idx,
+                    key=f"stage_{item['id']}",
+                )
+                if updated_stage != item["stage"]:
+                    st.session_state.backlog_items[idx]["stage"] = updated_stage
+                    st.session_state.demo_dirty = True
+                    st.toast(f"Moved {item['id']} to {updated_stage}")
+
+                new_blocker = st.text_input(
+                    "Flag Blocker / RFI (optional):",
+                    value=item["blocker"],
+                    placeholder="e.g., Missing vendor cut sheet",
+                    key=f"blk_{item['id']}",
+                )
+                if new_blocker != item["blocker"]:
+                    st.session_state.backlog_items[idx]["blocker"] = new_blocker
+                    st.session_state.demo_dirty = True
+                    st.rerun()
+
+    with st.expander("🛠️ Request a Tool, CAD Template, or Environment Improvement"):
+        col_f1, col_f2 = st.columns([1, 2])
+        f_cat = col_f1.selectbox("Category:", ["CAD Library / Automation", "ERP / BOM Sync", "Sales Spec Clarity", "Workstation / Hardware"])
+        f_txt = col_f2.text_input("What would help you move faster?", placeholder="e.g., Auto-export terminal block schedule to CSV")
+        if st.button("Submit Improvement Request"):
+            if f_txt.strip():
+                st.session_state.friction_logs.insert(0, {
+                    "date": "Just Now",
+                    "engineer": active_eng.split(" (")[0],
+                    "category": f_cat,
+                    "issue": f_txt.strip(),
+                    "status": "New — Manager Review",
+                })
+                st.session_state.demo_dirty = True
+                st.success("Logged directly to Wes's Manager Enablement Queue!")
+
+# =========================================================
+# VIEW 5: CROSS-TEAM MCM SYNC (SALES, MECH & SHOP FLOOR)
+# =========================================================
+elif selected_key == "cross_team":
+    st.subheader("🤝 Cross-Department Handoffs (Sales, Mechanical, Purchasing & Shop Floor)")
+    c1, c2, c3 = st.columns(3)
+    with c1:
+        st.markdown("#### 1. Sales 'Definition of Ready'")
+        st.caption("Prevents incomplete quotes from stalling engineering sprints:")
+        st.checkbox("Single-Line Diagram & Voltage/kAIC Confirmed", value=True)
+        st.checkbox("NEMA 1 / NEMA 3R / Sheltered Aisle Footprint Defined", value=True)
+        st.checkbox("Customer Spec Exceptions Reviewed", value=True)
+        st.checkbox("Required Submittal & Delivery Dates Locked", value=True)
+    with c2:
+        st.markdown("#### 2. Mechanical & Sheet-Metal Sync")
+        st.caption("Eliminates busbar & breaker clearance collisions:")
+        st.info("• **MCM-2601:** Copper busbar phase clearance verified with Mechanical (Zero interferences).\n• **MCM-2602:** N3R gasket & louver cutout drawing linked.")
+    with c3:
+        st.markdown("#### 3. Shop-Floor & Quality Loop")
+        st.caption("Tracks field/fabrication RFIs back to Peer QC:")
+        st.metric("Shop-Floor Engineering RFIs (This Month)", "3", "-5 vs Prior Month")
+        st.write("Every shop-floor redline updates the **Internal Peer QC Checklist** so the same issue never repeats twice.")
+
+# =========================================================
+# VIEW 6: FIRST 90-DAY 'NO-SHOCK' ROLLOUT PLAN
+# =========================================================
+elif selected_key == "rollout_90":
+    st.subheader("🗓️ First 90-Day 'No-Shock' Implementation Roadmap")
+    st.write("Designed to earn engineer buy-in first by removing their daily bottlenecks before introducing sprint metrics.")
+
+    p1, p2, p3 = st.columns(3, gap="medium")
+    with p1:
+        st.markdown('<div class="role-card">', unsafe_allow_html=True)
+        st.markdown("### Days 1–30: Observe & Remove Friction")
+        st.markdown("""
+        * **Zero Process Shock:** Keep active deliveries moving without disrupting engineers with heavy meetings.
+        * **Visual Workflow Mapping:** Map all active LV/MV jobs onto the 6-stage switchgear board to expose hidden bottlenecks.
+        * **Quick Wins First:** Fix the team's top 3 CAD template, library, or Sales handoff frustrations so they immediately see Scrum working *for* them.
+        * **Baseline Cycle Times:** Measure true days spent in Submittal Drafting, Customer Approval, and ERP BOM release.
+        """)
+        st.markdown("</div>", unsafe_allow_html=True)
+
+    with p2:
+        st.markdown('<div class="role-card">', unsafe_allow_html=True)
+        st.markdown("### Days 31–60: Cadence & Quality Gates")
+        st.markdown("""
+        * **10-Minute QR Daily Standups:** Fast, focused check-ins centered on clearing blockers—not micromanagement.
+        * **SMART Sprint Commitments:** Break multi-week switchgear lineups into clear 1- or 2-week SMART milestones.
+        * **ERP Gate 1 (Long-Lead BOMs):** Standardize early release of breakers, relays, and long-lead steel to Oracle ERP.
+        * **Peer QC Checklists:** Launch standardized schematic & Kirk-key interlock peer reviews before fabrication release.
+        """)
+        st.markdown("</div>", unsafe_allow_html=True)
+
+    with p3:
+        st.markdown('<div class="role-card">', unsafe_allow_html=True)
+        st.markdown("### Days 61–90: Velocity, Pairing & BI Sync")
+        st.markdown("""
+        * **Predictable Sprint Velocity:** Give Byron, Sales, and Production reliable engineering capacity forecasts for the new Enoch plant.
+        * **Skill-Matrix Cross-Training:** Pair senior and junior engineers on targeted sub-assemblies to eliminate single points of failure.
+        * **Automated ERP / BI Integration:** Connect validated engineering BOMs and cycle-time KPIs directly into executive dashboards.
+        """)
+        st.markdown("</div>", unsafe_allow_html=True)
