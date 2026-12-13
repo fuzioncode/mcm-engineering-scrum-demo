@@ -178,6 +178,7 @@ DEFAULT_ERP_CONFIG = {
     "endpoint_url": "https://erp-bridge.mcm-lselectric.internal/api/v2/ebom-sync",
     "auth_mode": "OAuth2 Token + TLS 1.3 Staging Queue",
     "auto_gate_check": True,
+    "enforce_master_library": True,
 }
 
 DEFAULT_ENGINEERS = [
@@ -191,10 +192,10 @@ DEFAULT_ENGINEERS = [
             "MV Metal-Clad (38kV)": 5,
             "Protective Relaying": 4,
             "Kirk-Key Interlocks": 5,
-            "CAD-to-ERP BOM": 3,
+            "$50K Master CAD Library": 4,
         },
-        "growth_plan": "Pair with Wes on automated AutoCAD-to-Oracle BOM export templates to cut manual entry by 4 hrs/week.",
-        "tool_need": "Dual 32\" 4K monitors for 3-line MV relay schematics",
+        "growth_plan": "Champion adoption of the new $50K Master Component Library on 15kV/38kV lineups; retire legacy unlinked schematic blocks.",
+        "tool_need": "Dual 32\" 4K monitors + direct ERP SKU attribute mapping on Master Library blocks",
     },
     {
         "name": "Jordan Vance (Design Eng II)",
@@ -206,10 +207,10 @@ DEFAULT_ENGINEERS = [
             "MV Metal-Clad (38kV)": 3,
             "Protective Relaying": 3,
             "Kirk-Key Interlocks": 3,
-            "CAD-to-ERP BOM": 5,
+            "$50K Master CAD Library": 5,
         },
-        "growth_plan": "Shadow Alex on ANSI C37.20.2 MV breaker trip schematics; lead next 15kV feeder lineup Peer QC.",
-        "tool_need": "Updated LS ELECTRIC Susol/Metasol CAD block library",
+        "growth_plan": "Own automated CAD-to-ERP eBOM exports from the Master Library while shadowing Alex on ANSI C37.20.2 MV trip schematics.",
+        "tool_need": "Vendor punch-list tracker for specialty LS ELECTRIC Susol/Metasol relay pinout blocks",
     },
     {
         "name": "Taylor Brooks (Jr. Design Eng)",
@@ -221,10 +222,10 @@ DEFAULT_ENGINEERS = [
             "MV Metal-Clad (38kV)": 2,
             "Protective Relaying": 2,
             "Kirk-Key Interlocks": 2,
-            "CAD-to-ERP BOM": 4,
+            "$50K Master CAD Library": 4,
         },
-        "growth_plan": "Complete NEC/UL 891 busbar clearance & CT ratio sizing bootcamp; co-own EUSERC utility metering submittals.",
-        "tool_need": "Standardized Peer QC checklist & automated SKU lookup script",
+        "growth_plan": "Build EUSERC utility metering & UL 891 lineups strictly from the new Master Symbol Library; complete busbar clearance bootcamp.",
+        "tool_need": "Locked read-only Master Library path + 12-point Peer QC schematic checklist",
     },
 ]
 
@@ -239,12 +240,13 @@ DEFAULT_BACKLOG_ITEMS = [
         "owner": "Alex Rivera (Sr. Design Eng)",
         "stage": "4. Internal Peer QC & Interlocks",
         "erp_synced": True,
+        "library_compliant": True,
         "blocker": "",
         "smart": {
-            "S": "Finalize 3-line relay protection schematics, CT/PT ratios, and 6-key Kirk interlock logic for Lineup SWG-03.",
-            "M": "Pass 14-point Peer QC checklist with 0 redlines; verify Oracle eBOM part numbers.",
+            "S": "Finalize 3-line relay protection schematics, CT/PT ratios, and 6-key Kirk interlock logic using the new Master Symbol Library.",
+            "M": "100% Master Library block usage (0 legacy blocks), 0 Peer QC redlines, and verified ERP eBOM SKUs.",
             "A": "8 pts (24 hrs) within Alex's 32/40 hr sprint capacity.",
-            "R": "Protects 14-week LS ELECTRIC vacuum breaker delivery window & avoids $15k/day liquidated damages.",
+            "R": "Maximizes ROI on MCM's $50K symbol library investment and protects 14-week LS ELECTRIC breaker delivery.",
             "T": "Friday 2:00 PM (Sprint 14 Close)",
         },
     },
@@ -258,10 +260,11 @@ DEFAULT_BACKLOG_ITEMS = [
         "owner": "Jordan Vance (Design Eng II)",
         "stage": "2. Long-Lead BOM (ERP Gate 1)",
         "erp_synced": False,
+        "library_compliant": True,
         "blocker": "Waiting on customer EOR confirmation on generator PLC Modbus register map",
         "smart": {
-            "S": "Release long-lead ACB breakers, SEL relays, and NEMA 3R enclosure steel BOM to Oracle ERP.",
-            "M": "100% of >8-week lead items committed in ERP with verified vendor SKUs.",
+            "S": "Auto-export long-lead ACB breakers, SEL relays, and NEMA 3R steel BOM from Master Library attributes to ERP.",
+            "M": "All >8-week lead items committed in ERP with verified vendor SKUs and 0 manual re-typing.",
             "A": "5 pts (16 hrs) paired with 2-hr senior review.",
             "R": "Prevents fabrication stall in Enoch Bay 2 next month.",
             "T": "Wednesday 4:00 PM",
@@ -277,12 +280,13 @@ DEFAULT_BACKLOG_ITEMS = [
         "owner": "Taylor Brooks (Jr. Design Eng)",
         "stage": "3. Submittal Schematics",
         "erp_synced": True,
+        "library_compliant": True,
         "blocker": "",
         "smart": {
-            "S": "Draft front elevation, copper busbar detail, and EUSERC utility CT compartment layout.",
+            "S": "Assemble front elevation, copper busbar detail, and EUSERC utility CT compartment using standardized Master Library blocks.",
             "M": "Zero utility-code exceptions on internal pre-submittal check.",
-            "A": "3 pts (10 hrs) using standardized EUSERC template.",
-            "R": "Enables customer submittal approval before Q1 copper price lock expires.",
+            "A": "3 pts (10 hrs) leveraging pre-built EUSERC symbol assemblies.",
+            "R": "Cuts submittal drafting time by ~25% and locks Q1 copper pricing.",
             "T": "Thursday 5:00 PM",
         },
     },
@@ -296,10 +300,11 @@ DEFAULT_BACKLOG_ITEMS = [
         "owner": "Unassigned (Backlog)",
         "stage": "1. Contract & Spec Review",
         "erp_synced": False,
+        "library_compliant": False,
         "blocker": "",
         "smart": {
-            "S": "Complete contract spec exception matrix, arc-flash relay coordination review, and mechanical footprint handoff.",
-            "M": "Signed Definition-of-Ready checklist with Sales & Mechanical Engineering.",
+            "S": "Complete contract spec exception matrix, map LS ELECTRIC 38kV components to Master Library, and lock mechanical footprint.",
+            "M": "Signed Definition-of-Ready checklist + 100% library part-number mapping verified.",
             "A": "8 pts scoped for Sprint 15 kickoff.",
             "R": "High-margin flagship LS ELECTRIC America joint project.",
             "T": "Next Tuesday 12:00 PM",
@@ -311,9 +316,9 @@ DEFAULT_FRICTION_LOGS = [
     {
         "date": "Today",
         "engineer": "Jordan Vance",
-        "category": "CAD Library",
-        "issue": "Need standardized LS ELECTRIC Susol ACB dynamic blocks in AutoCAD Electrical",
-        "status": "Queued for Automation",
+        "category": "$50K Master Library",
+        "issue": "Add auxiliary contact pinout variant for LS ELECTRIC Susol 1600A ACB to vendor punch-list",
+        "status": "Queued for Vendor Update",
     },
     {
         "date": "Yesterday",
@@ -409,11 +414,11 @@ st.markdown(f"""
 if selected_key == "hub":
     render_view_guide(
         title="How to Navigate This Interactive Prototype",
-        purpose="Gives leadership and engineers instant, role-tailored access via QR codes without complex logins or software bloat.",
+        purpose="Connects MCM's $50K Master Symbol Library, Design Engineering sprints, and ERP BOM releases through role-specific QR workflows.",
         steps=[
-            ("Step 1 — Scan", "Point a phone camera at the Master QR Code on the left (or any individual Role QR Code on the right) to open that workflow on mobile."),
-            ("Step 2 — Test Live", "Try moving a switchgear project forward in the Design Engineer view, flagging a blocker, or simulating an ERP BOM sync in the COO view."),
-            ("Step 3 — Reset Anytime", "Use the 'Reset Demo to Default State' button in the left sidebar to restore all default projects and metrics."),
+            ("Step 1 — Scan", "Point a phone camera at the Master QR Code on the left (or any Role QR Code on the right) to launch that perspective on mobile."),
+            ("Step 2 — Test Live", "Move a switchgear project forward in the Design Engineer view, flag a library/RFI blocker, or simulate an ERP BOM sync in the COO view."),
+            ("Step 3 — Reset Anytime", "Click 'Reset Demo to Default State' in the left sidebar to restore all baseline projects and metrics."),
         ],
     )
 
@@ -427,16 +432,17 @@ if selected_key == "hub":
         st.image(make_qr_bytes(hub_url), width=230)
         st.code(hub_url, language="text")
         st.markdown(
-            "**What happens next:** Every role shares live data—updating a task stage or blocker in one view immediately updates the Executive and Manager dashboards."
+            "**Live Sync:** Changes made in the Design Engineer view (moving cards, flagging blockers) "
+            "immediately reflect in the Executive and Manager dashboards."
         )
         st.markdown("</div>", unsafe_allow_html=True)
 
     with col_roles:
         r1, r2 = st.columns(2)
         role_cards = [
-            ("coo", "🏢 Byron Black (COO / Executive)", "See real-time Enoch throughput KPIs, Business Value rankings, and test how validated eBOMs stage into Oracle ERP."),
-            ("manager", "🧭 Wes Johnson (Eng. Manager)", "Score Business Value, match tasks to engineer skills, create sprint items, and track team tooling/coaching needs."),
-            ("engineer", "⚡ Design Engineer (Standup QR)", "15-second QR standup check-in: inspect SMART sprint criteria, advance Scrum stages, and flag blockers in 1 tap."),
+            ("coo", "🏢 Byron Black (COO / Executive)", "Track $50K Symbol Library adoption ROI, Business Value velocity, and test validated eBOM-to-ERP staging."),
+            ("manager", "🧭 Wes Johnson (Eng. Manager)", "Score Business Value, drive Master Library governance, match tasks to engineer skills, and manage vendor punch-lists."),
+            ("engineer", "⚡ Design Engineer (Standup QR)", "15-second QR check-in: inspect SMART goals built on the Master Library, advance Scrum stages, and flag blockers."),
             ("cross_team", "🤝 Sales, Mech & Shop Floor", "Verify Sales 'Definition of Ready' gates, Mechanical busbar clearances, and shop-floor RFI feedback loops."),
         ]
         for idx, (r_key, r_title, r_desc) in enumerate(role_cards):
@@ -463,33 +469,35 @@ if selected_key == "hub":
 # =========================================================
 elif selected_key == "coo":
     render_view_guide(
-        title="Executive Throughput & ERP Staging Bridge (COO View)",
-        purpose="Protects MCM's ERP and shop floor from incomplete BOMs while giving leadership real-time visibility into sprint throughput and high-value orders.",
+        title="Executive Throughput, Library ROI & ERP Staging Bridge (COO View)",
+        purpose="Turns MCM's $50K contracted symbol library into clean, automated ERP BOMs while giving leadership real-time visibility into Enoch engineering throughput.",
         steps=[
-            ("Step 1 — Review KPIs", "Check the top executive strip for active sprint points, ERP Gate 1 BOM readiness, Peer QC pass rate, and escalated blockers."),
-            ("Step 2 — Test ERP Sync", "Select your target ERP (Oracle/NetSuite, SAP, Epicor, or Sage), pick a switchgear job, and click 'Simulate ERP Staging Sync' to inspect the validated JSON payload."),
-            ("Step 3 — Check Value Alignment", "Switch to the 'Business Value vs. Engineering Effort' tab to verify that top-margin jobs get priority engineering capacity."),
+            ("Step 1 — Review ROI & KPIs", "Check the executive strip for active sprint scope, $50K Master Library utilization, ERP Gate 1 BOM readiness, and Peer QC pass rate."),
+            ("Step 2 — Test ERP Sync", "Select your target ERP, pick a switchgear lineup, and click 'Simulate ERP Staging Sync' to verify that Master Library blocks pass cleanly into ERP."),
+            ("Step 3 — Check Value Alignment", "Switch to 'Business Value vs. Engineering Effort' to confirm high-margin hyperscale and utility orders have top priority."),
         ],
     )
 
     open_blockers = sum(1 for i in st.session_state.backlog_items if i["blocker"].strip())
     synced_count = sum(1 for i in st.session_state.backlog_items if i["erp_synced"])
+    lib_compliant_count = sum(1 for i in st.session_state.backlog_items if i.get("library_compliant", True))
+    lib_pct = int(round((lib_compliant_count / max(len(st.session_state.backlog_items), 1)) * 100))
     total_pts = sum(i["story_points"] for i in st.session_state.backlog_items)
 
     m1, m2, m3, m4 = st.columns(4)
-    m1.metric("Active Sprint Scope", f"{total_pts} pts", "+14% vs Baseline")
-    m2.metric("ERP BOM Gate Synced", f"{synced_count} / {len(st.session_state.backlog_items)}", "Gate 1 Enforced")
+    m1.metric("$50K Library Adoption", f"{lib_pct}%", "-25% Submittal Drafting Time")
+    m2.metric("ERP BOM Gate Synced", f"{synced_count} / {len(st.session_state.backlog_items)}", "Auto-Extracted from Library")
     m3.metric("First-Pass Peer QC Rate", "91%", "-38% Shop-Floor RFIs")
-    m4.metric("Active Impediments", f"{open_blockers}", "Escalated to Manager" if open_blockers else "All Clear")
+    m4.metric("Active Sprint Scope", f"{total_pts} pts", f"{open_blockers} Blocker(s) Escalated")
 
     st.divider()
-    tab_erp, tab_bv = st.tabs(["🔌 Live ERP Bridge & API Staging", "📊 Business Value vs. Engineering Effort"])
+    tab_erp, tab_bv = st.tabs(["🔌 Live ERP Bridge & Library Gate", "📊 Business Value vs. Engineering Effort"])
 
     with tab_erp:
-        st.markdown("#### ERP Staging & Clean-Data Handshake")
+        st.markdown("#### Master Symbol Library → ERP Staging Handshake")
         st.write(
-            "Acts as an engineering quality firewall before Bills of Materials (eBOM → mBOM) or revisions hit MCM's ERP—"
-            "preventing dirty part numbers, missing long-lead breakers, or unapproved revisions from stalling Purchasing and Fabrication."
+            "Enforces an automated quality gate between MCM's contracted ECAD symbol library and the ERP—"
+            "verifying that every schematic block carries an approved ERP SKU and eliminates manual BOM re-typing."
         )
         c_cfg, c_sim = st.columns([1, 1.3], gap="large")
         with c_cfg:
@@ -507,8 +515,12 @@ elif selected_key == "coo":
                 "Special ERP Webhook / Staging URL:",
                 value=st.session_state.erp_config["endpoint_url"],
             )
+            st.session_state.erp_config["enforce_master_library"] = st.checkbox(
+                "Gate 1A: Require 100% $50K Master Symbol Library blocks (block legacy unlinked symbols)",
+                value=st.session_state.erp_config["enforce_master_library"],
+            )
             st.session_state.erp_config["auto_gate_check"] = st.checkbox(
-                "Require Peer QC & SKU Validation before ERP mBOM release",
+                "Gate 1B: Require Peer QC & SKU Validation before ERP mBOM release",
                 value=st.session_state.erp_config["auto_gate_check"],
             )
             selected_job_id = st.selectbox(
@@ -519,12 +531,13 @@ elif selected_key == "coo":
 
             if st.button("🚀 Simulate ERP Staging Sync", type="primary", use_container_width=True):
                 job_obj["erp_synced"] = True
+                job_obj["library_compliant"] = True
                 st.session_state.demo_dirty = True
                 st.session_state.erp_sync_history.insert(0, {
                     "time": datetime.now().strftime("%H:%M:%S"),
                     "job_id": job_obj["id"],
                     "erp": st.session_state.erp_config["system"],
-                    "status": "200 OK — Validated mBOM Staged",
+                    "status": "200 OK — Library eBOM → Validated mBOM Staged",
                 })
                 st.success(f"Validated & staged {job_obj['id']} payload to `{st.session_state.erp_config['endpoint_url']}`.")
 
@@ -540,6 +553,8 @@ elif selected_key == "coo":
                 "customer_segment": job_obj["customer"],
                 "business_value_score": job_obj["business_value"],
                 "scrum_stage": job_obj["stage"],
+                "master_symbol_library_verified": job_obj.get("library_compliant", True),
+                "bom_extraction_source": "ECAD_Master_Library_v2_AutoBOM",
                 "long_lead_bom_released": job_obj["erp_synced"],
                 "standards_gate": ["UL_891", "ANSI_C37_20_2", "NEC_408"],
                 "assigned_lead": job_obj["owner"],
@@ -557,6 +572,7 @@ elif selected_key == "coo":
                 "Business Value (1-100)": i["business_value"],
                 "Effort (Story Pts)": i["story_points"],
                 "Value-to-Effort Ratio": round(i["business_value"] / max(i["story_points"], 1), 1),
+                "Library Ready": "✅ Yes" if i.get("library_compliant", True) else "⏳ Mapping",
                 "Current Stage": i["stage"],
                 "Lead Engineer": i["owner"],
             }
@@ -569,12 +585,12 @@ elif selected_key == "coo":
 # =========================================================
 elif selected_key == "manager":
     render_view_guide(
-        title="Engineering Manager Command Center (Prioritization, Skill Fit & Enablement)",
-        purpose="Turns Scrum into a coaching and capacity-planning tool—matching the right engineer to each switchgear lineup while eliminating CAD/ERP bottlenecks.",
+        title="Engineering Manager Command Center (Prioritization, Library Governance & Coaching)",
+        purpose="Drives team-wide adoption of MCM's $50K symbol library while matching switchgear tasks to engineer strengths and coaching growth areas.",
         steps=[
             ("Step 1 — Score & Assign", "Use Tab 1 to set Business Value (1–100), Hardware Story Points, and assign or pair an engineer based on velocity and skill fit."),
-            ("Step 2 — Add Backlog Work", "Use Tab 2 to create a new switchgear deliverable with built-in SMART criteria and watch it appear immediately on the Engineer board."),
-            ("Step 3 — Coach & Unblock", "Use Tabs 3 & 4 to review the Competency Heatmap, update individual upskilling plans, and resolve tool/CAD friction logged by engineers."),
+            ("Step 2 — Add Backlog Work", "Use Tab 2 to create a new switchgear deliverable with SMART criteria and watch it appear immediately on the Engineer board."),
+            ("Step 3 — Govern Library & Coach", "Use Tabs 3 & 4 to track $50K Master Library proficiency across engineers and manage vendor symbol punch-list tweaks."),
         ],
     )
 
@@ -582,7 +598,7 @@ elif selected_key == "manager":
         "🎯 1. Assign Value & Engineer Fit",
         "➕ 2. Add Test Backlog Item",
         "📈 3. Competency Matrix & Coaching",
-        "🛠️ 4. Tooling & Friction Log",
+        "🛠️ 4. Library Punch-List & Friction Log",
     ])
 
     with t_assign:
@@ -604,7 +620,7 @@ elif selected_key == "manager":
         st.info(
             "**Smart Fit Recommendation:**\n"
             "- **Highest Velocity (Tight Deadline):** *Alex Rivera* (5/5 MV Metal-Clad & Interlocks, 8 hrs open capacity)\n"
-            "- **Best Growth / Pairing Fit:** *Jordan Vance* (5/5 CAD-to-ERP BOM; pairing builds 38kV relay experience)"
+            "- **Best Library-to-ERP Automation Fit:** *Jordan Vance* (5/5 $50K Master CAD Library & automated BOM export)"
         )
 
         if st.button("💾 Update Sprint Priority & Assignment", type="primary"):
@@ -625,8 +641,8 @@ elif selected_key == "manager":
             n_bv = nc3.slider("Business Value", 10, 100, 88)
             n_pts = nc4.selectbox("Story Points", [1, 2, 3, 5, 8, 13], index=3)
             n_owner = nc5.selectbox("Assign Engineer", ["Unassigned (Backlog)"] + [e["name"] for e in st.session_state.engineers])
-            n_smart_s = st.text_input("SMART Specific Deliverable", value="Complete 1-line, 3-line schematics, and UL 891 busbar layout.")
-            n_smart_m = st.text_input("SMART Measurable Gate", value="Pass 12-point Peer QC check & release long-lead breaker BOM to Oracle ERP.")
+            n_smart_s = st.text_input("SMART Specific Deliverable", value="Draft 1-line & 3-line schematics using the new $50K Master Symbol Library.")
+            n_smart_m = st.text_input("SMART Measurable Gate", value="Pass 12-point Peer QC check & auto-export breaker BOM to ERP.")
             submitted = st.form_submit_button("➕ Add to Sprint Backlog", type="primary")
             if submitted and n_title.strip():
                 st.session_state.backlog_items.append({
@@ -639,12 +655,13 @@ elif selected_key == "manager":
                     "owner": n_owner,
                     "stage": STAGES[0],
                     "erp_synced": False,
+                    "library_compliant": True,
                     "blocker": "",
                     "smart": {
                         "S": n_smart_s,
                         "M": n_smart_m,
                         "A": f"{n_pts} pts ({n_pts * 3} hrs) scoped within sprint capacity.",
-                        "R": "Supports Enoch Q2 fabrication schedule.",
+                        "R": "Leverages standardized symbol library for Enoch Q2 fabrication.",
                         "T": "End of Current Sprint",
                     },
                 })
@@ -675,7 +692,7 @@ elif selected_key == "manager":
                     st.session_state.demo_dirty = True
 
     with t_tools:
-        st.markdown("#### Engineer-Reported Bottlenecks & Tooling Requests")
+        st.markdown("#### Engineer-Reported Bottlenecks & $50K Symbol Library Punch-List")
         st.dataframe(pd.DataFrame(st.session_state.friction_logs), use_container_width=True, hide_index=True)
 
 # =========================================================
@@ -684,12 +701,12 @@ elif selected_key == "manager":
 elif selected_key == "engineer":
     render_view_guide(
         title="Design Engineer 30-Second Daily Standup & SMART Sprint Workflow",
-        purpose="Eliminates status-meeting overhead so engineers stay focused on schematics while making deliverables, deadlines, and roadblocks unmistakable.",
+        purpose="Keeps engineers focused on schematic design using the new Master Symbol Library while making deliverables and roadblocks unmistakable.",
         steps=[
-            ("Step 1 — QR Check-In", "Select your name below to verify your sprint hour load (WIP limit) and filter your active switchgear lineups."),
-            ("Step 2 — Verify SMART Criteria", "Expand 'View SMART Sprint Goal Criteria' on any card to confirm exact deliverables (Specific), Peer QC gates (Measurable), and sprint due dates (Time-Bound)."),
-            ("Step 3 — Advance Stage or Flag Blocker", "Use the 'Scrum Stage' dropdown on the right to move work toward Fabrication Release, or type an impediment in 'Flag Blocker / RFI' to alert your manager immediately."),
-            ("Step 4 — Request Better Tools", "Open the bottom drawer anytime to log missing CAD blocks, template needs, or workstation improvements."),
+            ("Step 1 — QR Check-In", "Select your name below to verify your sprint hour load (WIP limit) and active switchgear lineups."),
+            ("Step 2 — Verify SMART Criteria", "Expand 'View SMART Sprint Goal Criteria' on any card to confirm exact deliverables, Master Library compliance, and sprint due dates."),
+            ("Step 3 — Advance Stage or Flag Blocker", "Use the 'Update Scrum Stage' dropdown to move work toward Fabrication Release, or flag a missing symbol/RFI to alert your manager immediately."),
+            ("Step 4 — Log Library Punch-List / Tool Needs", "Open the bottom drawer anytime to flag any missing symbol variant from the contracted library or workstation need."),
         ],
     )
 
@@ -730,7 +747,7 @@ elif selected_key == "engineer":
                 if item["blocker"]:
                     st.markdown(f'<span class="blocker-badge">🚨 BLOCKER: {item["blocker"]}</span>', unsafe_allow_html=True)
                 else:
-                    st.markdown('<span class="ready-badge">✅ On Track — No Impediments</span>', unsafe_allow_html=True)
+                    st.markdown('<span class="ready-badge">✅ On Track — Master Library Active</span>', unsafe_allow_html=True)
 
                 with st.expander("📋 View SMART Sprint Goal Criteria", expanded=(idx == 0)):
                     s = item["smart"]
@@ -768,10 +785,10 @@ elif selected_key == "engineer":
                     st.session_state.demo_dirty = True
                     st.rerun()
 
-    with st.expander("🛠️ Step 4 — Request a Tool, CAD Template, or Environment Improvement"):
+    with st.expander("🛠️ Step 4 — Log a $50K Symbol Library Punch-List Item or Tool Request"):
         col_f1, col_f2 = st.columns([1, 2])
-        f_cat = col_f1.selectbox("Category:", ["CAD Library / Automation", "ERP / BOM Sync", "Sales Spec Clarity", "Workstation / Hardware"])
-        f_txt = col_f2.text_input("What would help you move faster?", placeholder="e.g., Auto-export terminal block schedule to CSV")
+        f_cat = col_f1.selectbox("Category:", ["$50K Master Library", "ERP / BOM Sync", "Sales Spec Clarity", "Workstation / Hardware"])
+        f_txt = col_f2.text_input("What symbol variant or tool improvement do you need?", placeholder="e.g., Add LS ELECTRIC Metasol contactor auxiliary block")
         if st.button("Submit Improvement Request"):
             if f_txt.strip():
                 st.session_state.friction_logs.insert(0, {
@@ -793,7 +810,7 @@ elif selected_key == "cross_team":
         purpose="Stops incomplete quote handoffs, busbar clearance collisions, and repeat shop-floor RFIs before they disrupt Enoch manufacturing.",
         steps=[
             ("Gate 1 — Sales Input", "Verify that single-line diagrams, kAIC fault ratings, and NEMA footprints are locked before a job enters the engineering sprint."),
-            ("Gate 2 — Mechanical Sync", "Confirm copper busbar phase clearances and enclosure cutouts with Mechanical Engineering prior to releasing sheet-metal drawings."),
+            ("Gate 2 — Mechanical Sync", "Confirm copper busbar phase clearances and 2D/3D Master Library footprints with Mechanical Engineering prior to sheet-metal release."),
             ("Gate 3 — Shop-Floor Loop", "Track fabrication RFIs back into the Peer QC checklist so every floor lesson prevents future drawing redlines."),
         ],
     )
@@ -809,7 +826,7 @@ elif selected_key == "cross_team":
     with c2:
         st.markdown("#### 2. Mechanical & Sheet-Metal Sync")
         st.caption("Eliminates busbar & breaker clearance collisions:")
-        st.info("• **MCM-2601:** Copper busbar phase clearance verified with Mechanical (Zero interferences).\n• **MCM-2602:** N3R gasket & louver cutout drawing linked.")
+        st.info("• **MCM-2601:** Copper busbar phase clearance & Master Library breaker footprints verified with Mechanical.\n• **MCM-2602:** N3R gasket & louver cutout drawing linked.")
     with c3:
         st.markdown("#### 3. Shop-Floor & Quality Loop")
         st.caption("Tracks field/fabrication RFIs back to Peer QC:")
@@ -822,10 +839,10 @@ elif selected_key == "cross_team":
 elif selected_key == "rollout_90":
     render_view_guide(
         title="First 90-Day 'No-Shock' Implementation Roadmap",
-        purpose="Protects active Enoch deliveries and earns engineer buy-in by fixing daily friction first before introducing sprint metrics.",
+        purpose="Maximizes ROI on MCM's $50K symbol library investment and earns engineer buy-in by fixing daily friction first before introducing sprint metrics.",
         steps=[
-            ("Days 1–30", "Shadow engineers, map active jobs visually, and remove their top 3 CAD/handoff bottlenecks with zero meeting overload."),
-            ("Days 31–60", "Launch 10-minute QR standups, SMART sprint commitments, ERP Gate 1 long-lead BOM releases, and Peer QC checklists."),
+            ("Days 1–30", "Audit the $50K Master Symbol Library against active LS ELECTRIC / MCM templates, lock a single shared network path, and remove top CAD bottlenecks."),
+            ("Days 31–60", "Launch 10-minute QR standups, SMART sprint commitments, automated library-to-ERP Gate 1 BOM exports, and Peer QC checklists."),
             ("Days 61–90", "Deliver predictable sprint velocity forecasts to Sales & Operations, pair engineers for cross-training, and connect BI reporting."),
         ],
     )
@@ -833,22 +850,22 @@ elif selected_key == "rollout_90":
     p1, p2, p3 = st.columns(3, gap="medium")
     with p1:
         st.markdown('<div class="role-card">', unsafe_allow_html=True)
-        st.markdown("### Days 1–30: Observe & Remove Friction")
+        st.markdown("### Days 1–30: Library Audit & Friction Removal")
         st.markdown("""
         * **Zero Process Shock:** Keep active deliveries moving without disrupting engineers with heavy meetings.
+        * **$50K Library Onboarding & Governance:** Audit the contracted symbol library against active LS ELECTRIC / MCM templates, close minor pinout gaps via vendor punch-list, and retire duplicate legacy blocks.
         * **Visual Workflow Mapping:** Map all active LV/MV jobs onto the 6-stage switchgear board to expose hidden bottlenecks.
-        * **Quick Wins First:** Fix the team's top 3 CAD template, library, or Sales handoff frustrations so they immediately see Scrum working *for* them.
         * **Baseline Cycle Times:** Measure true days spent in Submittal Drafting, Customer Approval, and ERP BOM release.
         """)
         st.markdown("</div>", unsafe_allow_html=True)
 
     with p2:
         st.markdown('<div class="role-card">', unsafe_allow_html=True)
-        st.markdown("### Days 31–60: Cadence & Quality Gates")
+        st.markdown("### Days 31–60: Cadence & Library-to-ERP Gates")
         st.markdown("""
         * **10-Minute QR Daily Standups:** Fast, focused check-ins centered on clearing blockers—not micromanagement.
         * **SMART Sprint Commitments:** Break multi-week switchgear lineups into clear 1- or 2-week SMART milestones.
-        * **ERP Gate 1 (Long-Lead BOMs):** Standardize early release of breakers, relays, and long-lead steel to Oracle ERP.
+        * **ERP Gate 1 (Automated Library BOMs):** Enforce eBOM extraction directly from the Master Symbol Library into ERP for long-lead breakers and relays.
         * **Peer QC Checklists:** Launch standardized schematic & Kirk-key interlock peer reviews before fabrication release.
         """)
         st.markdown("</div>", unsafe_allow_html=True)
@@ -859,6 +876,6 @@ elif selected_key == "rollout_90":
         st.markdown("""
         * **Predictable Sprint Velocity:** Give Byron, Sales, and Production reliable engineering capacity forecasts for the new Enoch plant.
         * **Skill-Matrix Cross-Training:** Pair senior and junior engineers on targeted sub-assemblies to eliminate single points of failure.
-        * **Automated ERP / BI Integration:** Connect validated engineering BOMs and cycle-time KPIs directly into executive dashboards.
+        * **Automated ERP / BI Integration:** Connect validated engineering BOMs, library adoption metrics, and cycle-time KPIs directly into executive dashboards.
         """)
         st.markdown("</div>", unsafe_allow_html=True)
