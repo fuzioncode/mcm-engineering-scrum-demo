@@ -106,6 +106,41 @@ st.markdown("""
         color: #0f172a !important;
     }
 
+    /* Active Designer Workbench Card (For Manager & COO Visibility) */
+    .workbench-card {
+        background-color: #ffffff !important;
+        color: #0f172a !important;
+        border: 1px solid #cbd5e1 !important;
+        border-left: 5px solid #0284c7 !important;
+        border-radius: 10px;
+        padding: 0.9rem 1rem;
+        margin-bottom: 0.65rem;
+        box-shadow: 0 2px 6px rgba(15, 23, 42, 0.06);
+    }
+    .workbench-card h5, .workbench-card p, .workbench-card div, .workbench-card span {
+        color: #0f172a !important;
+    }
+    .file-path-box {
+        background-color: #f1f5f9 !important;
+        color: #1e3a8a !important;
+        border: 1px solid #cbd5e1;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        font-size: 0.78rem;
+        padding: 4px 8px;
+        border-radius: 6px;
+        margin: 5px 0;
+        word-break: break-all;
+    }
+    .note-pulse-box {
+        background-color: #fefce8 !important;
+        color: #713f12 !important;
+        border-left: 3px solid #eab308;
+        padding: 5px 9px;
+        border-radius: 5px;
+        font-size: 0.82rem;
+        margin-top: 5px;
+    }
+
     /* Requirement / Product Owner Card (Theme-Proof) */
     .req-card {
         background-color: #f8fafc !important;
@@ -333,7 +368,6 @@ def get_req_task_stats(req_id: str) -> tuple[int, int]:
     return done, len(tasks)
 
 def build_task_timing_df() -> pd.DataFrame:
-    """Combines historical completed task telemetry with current sprint completed tasks."""
     rows = copy.deepcopy(st.session_state.historical_task_logs)
     for t in st.session_state.daily_tasks:
         if t["status"] == DESIGNER_DAILY_LANES[2]:
@@ -363,7 +397,6 @@ def build_task_timing_df() -> pd.DataFrame:
     return grouped.sort_values(by="Variance_%", ascending=False)
 
 def generate_ai_decision_response(question: str) -> str:
-    """Analyzes live sprint stats, velocity, and task-type cycle times to generate actionable leadership advice."""
     q = question.lower()
     timing_df = build_task_timing_df()
     top_overrun = timing_df.iloc[0]
@@ -414,6 +447,50 @@ def generate_ai_decision_response(question: str) -> str:
             <li><strong>External Symbol Library ROI:</strong> Pre-sprint symbol batching has cut schematic drafting delays by ~25% and kept senior engineers focused on high-margin hyperscale & utility lineups.</li>
         </ul>
         """
+
+def render_active_workbench_snapshot(viewer_key: str):
+    """
+    Lightweight, zero-surveillance visibility panel for Manager & COO:
+    Shows each designer's active task, network/PDM folder path, active drawing/BOM file,
+    micro-checkpoint progress, 1-line status pulse, and a 1-click jump to inspect the demo file artifact.
+    """
+    st.markdown("#### 👀 Live Designer Workbench Pulse (Zero-Surveillance File & Checkpoint Visibility)")
+    st.caption(
+        "Shows what each designer is actively working on right now—including their project folder path, active CAD/BOM file revision, "
+        "checkpoint progress, and latest 1-line note—without screen monitoring."
+    )
+
+    in_progress_tasks = [t for t in st.session_state.daily_tasks if t["status"] == DESIGNER_DAILY_LANES[1]]
+    if not in_progress_tasks:
+        st.info("No tasks currently in 'Today's Focus'. Pull a task in the Design Engineer view to see it appear here live!")
+        return
+
+    cols = st.columns(len(in_progress_tasks))
+    for idx, task in enumerate(in_progress_tasks):
+        checks = task.get("checkpoints", [])
+        done_checks = sum(1 for c in checks if c["done"])
+        total_checks = max(len(checks), 1)
+        pct = int(round((done_checks / total_checks) * 100))
+        short_owner = task["owner"].split(" (")[0]
+        demo_link = f"{st.session_state.base_app_url.rstrip('/')}/?view=artifact&artifact={task['task_id']}"
+
+        with cols[idx]:
+            st.markdown(f"""
+            <div class="workbench-card">
+                <div><span class="owner-chip">👤 {short_owner}</span> <span class="pts-chip">{task['req_id']}</span> <span class="pts-chip">{pct}% Done</span></div>
+                <div style="font-weight:700; font-size:0.9rem; margin-top:4px;">{task['title']}</div>
+                <div class="file-path-box">📂 {task['folder_path']}<br>📄 <strong>{task['file_name']}</strong></div>
+                <div style="font-size:0.78rem; margin-top:4px;"><strong>Checkpoints:</strong> {done_checks} of {len(checks)} complete</div>
+                <div class="note-pulse-box">💬 <em>"{task.get('working_note', 'Working in Master Library.')}"</em></div>
+            </div>
+            """, unsafe_allow_html=True)
+            st.progress(done_checks / total_checks)
+            if st.button(f"🔍 Inspect Demo File ({task['file_name']})", key=f"{viewer_key}_open_art_{task['task_id']}", use_container_width=True):
+                st.session_state.selected_artifact_id = task["task_id"]
+                st.query_params["view"] = "artifact"
+                st.query_params["artifact"] = task["task_id"]
+                st.rerun()
+            st.caption(f"Shareable Deep Link: `{demo_link}`")
 
 def render_visual_arena_board(board_key: str, filter_owner: str = "All Designers"):
     items = st.session_state.backlog_items
@@ -669,7 +746,6 @@ def render_visual_arena_board(board_key: str, filter_owner: str = "All Designers
                     """, unsafe_allow_html=True)
 
 def render_telemetry_and_ai_panel(panel_key: str):
-    """Shared Sprint Velocity, Task-Type Timing & AI Decision Advisor panel for COO & Manager."""
     st.markdown("#### 📈 Multi-Sprint Velocity, Business Value & Task-Type Cycle Times")
     st.caption("Tracks story points completed, business value delivered, and estimated vs. actual hours by task category over time so leadership can spot automation, training, and hiring signals.")
 
@@ -717,7 +793,7 @@ def render_telemetry_and_ai_panel(panel_key: str):
         st.markdown(f'<div class="ai-insight-box">{generate_ai_decision_response(user_q)}</div>', unsafe_allow_html=True)
 
 # ---------------------------------------------------------
-# DEFAULT SEED DATA (PARENT REQUIREMENTS + DAILY TASKS + TELEMETRY)
+# DEFAULT SEED DATA (WITH PROJECT FILE PATHS, CHECKPOINTS & ARTIFACTS)
 # ---------------------------------------------------------
 DEFAULT_ERP_CONFIG = {
     "system": "Oracle ERP / NetSuite (MCM Standard)",
@@ -869,6 +945,24 @@ DEFAULT_DAILY_TASKS = [
         "actual_hrs": 5.0,
         "next_arena": "Purchasing / Oracle ERP",
         "status": DESIGNER_DAILY_LANES[2],
+        "folder_path": r"\\MCM-Vault\Projects\2026\MCM-2601_Hyperscale_DC3\02_ERP_BOM",
+        "file_name": "MCM-2601_LongLead_eBOM_RevA.xlsx",
+        "working_note": "Exported 12x 15kV vacuum breakers & SEL-751 relays from Master Library; validated SKUs in Oracle.",
+        "checkpoints": [
+            {"label": "Master Library SKUs verified", "done": True},
+            {"label": "Long-lead breakers & relays exported", "done": True},
+            {"label": "Oracle Gate 1 staging validated", "done": True},
+        ],
+        "sample_artifact": {
+            "doc_type": "Validated Engineering BOM (eBOM → Oracle ERP Gate 1)",
+            "revision": "Rev A — Released to Purchasing",
+            "summary": "Auto-extracted from ECAD Master Symbol Library with zero manual SKU edits.",
+            "rows": [
+                {"Item": "1", "Part Number": "LS-VCB-15KV-1200A", "Description": "LS ELECTRIC 15kV Drawout Vacuum Circuit Breaker, 1200A, 40kA", "Qty": 4, "Lead Time": "14 Wks", "ERP Status": "✅ Verified"},
+                {"Item": "2", "Part Number": "SEL-751A-01X", "Description": "Schweitzer Feeder Protection Relay w/ Arc-Flash & Modbus", "Qty": 4, "Lead Time": "10 Wks", "ERP Status": "✅ Verified"},
+                {"Item": "3", "Part Number": "KIRK-KFL-6KEY-M1", "Description": "6-Key Mechanical Interlock Scheme (Main-Tie-Main)", "Qty": 1, "Lead Time": "6 Wks", "ERP Status": "✅ Verified"},
+            ],
+        },
     },
     {
         "task_id": "T-102",
@@ -880,6 +974,24 @@ DEFAULT_DAILY_TASKS = [
         "actual_hrs": 4.0,
         "next_arena": "Mechanical / Sheet-Metal",
         "status": DESIGNER_DAILY_LANES[2],
+        "folder_path": r"\\MCM-Vault\Projects\2026\MCM-2601_Hyperscale_DC3\04_Mech_Layout",
+        "file_name": "MCM-2601_Busbar_Clearance_RevB.pdf",
+        "working_note": "Confirmed 7.5-inch phase-to-phase air clearance at 95kV BIL with Mechanical Engineering.",
+        "checkpoints": [
+            {"label": "2D/3D Master Library footprints placed", "done": True},
+            {"label": "95kV BIL busbar phase clearance checked", "done": True},
+            {"label": "Mechanical sign-off recorded", "done": True},
+        ],
+        "sample_artifact": {
+            "doc_type": "Mechanical & Busbar Clearance Verification Sheet",
+            "revision": "Rev B — Approved for Sheet Metal",
+            "summary": "ANSI C37.20.2 15kV Metal-Clad cubicle envelope and copper main busbar clearance check.",
+            "rows": [
+                {"Check Item": "Main Bus Rating", "Spec Requirement": "2000A Tin-Plated Copper, 40kA Bracing", "Measured / Modeled": "2000A Dual 1/4\"x4\" Cu Bar", "Status": "✅ Pass"},
+                {"Check Item": "Phase-to-Phase Air Gap", "Spec Requirement": "Min 7.5 in (95kV BIL)", "Measured / Modeled": "8.25 in Clear", "Status": "✅ Pass"},
+                {"Check Item": "Shipping Split Alignment", "Spec Requirement": "Max 3 Cubicles per Section", "Measured / Modeled": "Splits at Cubicle 3 & 6", "Status": "✅ Pass"},
+            ],
+        },
     },
     {
         "task_id": "T-103",
@@ -891,6 +1003,24 @@ DEFAULT_DAILY_TASKS = [
         "actual_hrs": 6.0,
         "next_arena": "Peer QC / Sr. Engineer",
         "status": DESIGNER_DAILY_LANES[1],
+        "folder_path": r"\\MCM-Vault\Projects\2026\MCM-2601_Hyperscale_DC3\03_Schematics",
+        "file_name": "MCM-2601_3Line_Protection_RevB.dwg",
+        "working_note": "Master Library relay & CT blocks placed; finishing tie-breaker 86 lockout trip circuit before Peer QC.",
+        "checkpoints": [
+            {"label": "Master Library CT/PT & SEL-751 symbols placed", "done": True},
+            {"label": "Main-Tie-Main 50/51 & 86 lockout trip logic wired", "done": True},
+            {"label": "6-Key Kirk interlock sequence table verified", "done": False},
+        ],
+        "sample_artifact": {
+            "doc_type": "15kV 3-Line Protection & Control Schematic (In Progress — 67%)",
+            "revision": "Rev B (Working Draft)",
+            "summary": "Live schematic metadata & interlock schedule extracted from AutoCAD Electrical.",
+            "rows": [
+                {"Sheet": "E-101", "Drawing Title": "15kV Incoming Main A & B 3-Line Metering/Relay", "Library Compliance": "100% Master Library", "Status": "✅ Complete"},
+                {"Sheet": "E-102", "Drawing Title": "15kV Tie Breaker & Bus Differential (87B) Trip Logic", "Library Compliance": "100% Master Library", "Status": "✅ Complete"},
+                {"Sheet": "E-103", "Drawing Title": "6-Key Kirk Interlock Sequence & DC Control Schematics", "Library Compliance": "100% Master Library", "Status": "🔄 Drafting (80%)"},
+            ],
+        },
     },
     {
         "task_id": "T-104",
@@ -902,6 +1032,22 @@ DEFAULT_DAILY_TASKS = [
         "actual_hrs": 5.0,
         "next_arena": "Customer Submittal Desk",
         "status": DESIGNER_DAILY_LANES[0],
+        "folder_path": r"\\MCM-Vault\Projects\2026\MCM-2601_Hyperscale_DC3\05_Submittals",
+        "file_name": "MCM-2601_Submittal_Binder_Draft.pdf",
+        "working_note": "Queued next once E-103 interlock sheet finishes.",
+        "checkpoints": [
+            {"label": "Auto-generate terminal block From/To wire list", "done": False},
+            {"label": "Compile PDF submittal package w/ cut sheets", "done": False},
+        ],
+        "sample_artifact": {
+            "doc_type": "Customer Submittal & Wire From/To Schedule (Queued)",
+            "revision": "Pre-Submittal Template",
+            "summary": "Automated wire list & submittal cover binder ready to generate upon E-103 completion.",
+            "rows": [
+                {"Section": "Sec 1", "Deliverable": "Front Elevation & One-Line Diagram", "Source": "Master CAD Library", "Status": "⏳ Queued"},
+                {"Section": "Sec 2", "Deliverable": "Terminal Block From/To Wire Schedule", "Source": "AutoCAD Electrical Export", "Status": "⏳ Queued"},
+            ],
+        },
     },
     {
         "task_id": "T-201",
@@ -913,6 +1059,22 @@ DEFAULT_DAILY_TASKS = [
         "actual_hrs": 5.5,
         "next_arena": "Purchasing / Oracle ERP",
         "status": DESIGNER_DAILY_LANES[2],
+        "folder_path": r"\\MCM-Vault\Projects\2026\MCM-2602_WaterPlant_480V\02_ERP_BOM",
+        "file_name": "MCM-2602_Susol_ACB_BOM_RevA.xlsx",
+        "working_note": "Matched all 6 Susol 2500A drawout air circuit breakers to Oracle ERP item numbers.",
+        "checkpoints": [
+            {"label": "LS ELECTRIC Susol ACB catalog codes verified", "done": True},
+            {"label": "NEMA 3R walk-in enclosure steel BOM staged", "done": True},
+        ],
+        "sample_artifact": {
+            "doc_type": "480V Paralleling Switchgear Long-Lead BOM",
+            "revision": "Rev A — Staged for ERP",
+            "summary": "LS ELECTRIC Susol ACB & NEMA 3R enclosure components mapped to Oracle SKUs.",
+            "rows": [
+                {"Item": "1", "Part Number": "LS-AN-25D3-2500A", "Description": "LS ELECTRIC Susol 2500A 3P Drawout Air Circuit Breaker, 65kA", "Qty": 6, "Lead Time": "12 Wks", "ERP Status": "✅ Verified"},
+                {"Item": "2", "Part Number": "MCM-N3R-WALKIN-18FT", "Description": "NEMA 3R Powder-Coated Walk-In Switchgear Enclosure", "Qty": 1, "Lead Time": "8 Wks", "ERP Status": "✅ Verified"},
+            ],
+        },
     },
     {
         "task_id": "T-202",
@@ -924,6 +1086,22 @@ DEFAULT_DAILY_TASKS = [
         "actual_hrs": 5.0,
         "next_arena": "Mechanical / Sheet-Metal",
         "status": DESIGNER_DAILY_LANES[1],
+        "folder_path": r"\\MCM-Vault\Projects\2026\MCM-2602_WaterPlant_480V\04_SheetMetal",
+        "file_name": "MCM-2602_N3R_Cutouts_RevA.dxf",
+        "working_note": "Adding filtered louver cutouts & heater thermostat mounting plate for Enoch fab shop.",
+        "checkpoints": [
+            {"label": "Perimeter N3R door gasket channels modeled", "done": True},
+            {"label": "Filtered louver & space heater cutouts placed", "done": False},
+        ],
+        "sample_artifact": {
+            "doc_type": "NEMA 3R Sheet-Metal & Louver Cutout Package (In Progress — 50%)",
+            "revision": "Rev A (Working DXF)",
+            "summary": "Sheet-metal flat-pattern and N3R weatherproofing details for Enoch fabrication.",
+            "rows": [
+                {"Drawing": "M-201", "Title": "N3R Roof Overhang & Drip Shield Assembly", "Format": "SolidWorks / DXF", "Status": "✅ Complete"},
+                {"Drawing": "M-202", "Title": "Filtered Intake Louver & 500W Strip Heater Cutouts", "Format": "SolidWorks / DXF", "Status": "🔄 In Progress"},
+            ],
+        },
     },
     {
         "task_id": "T-203",
@@ -935,6 +1113,22 @@ DEFAULT_DAILY_TASKS = [
         "actual_hrs": 6.0,
         "next_arena": "Peer QC / Sr. Engineer",
         "status": DESIGNER_DAILY_LANES[0],
+        "folder_path": r"\\MCM-Vault\Projects\2026\MCM-2602_WaterPlant_480V\03_Schematics",
+        "file_name": "MCM-2602_PLC_Modbus_IO_Rev0.dwg",
+        "working_note": "Waiting on customer EOR confirmation on generator Modbus register map.",
+        "checkpoints": [
+            {"label": "PLC digital I/O & breaker status points wired", "done": False},
+            {"label": "Generator Modbus RS-485 register table attached", "done": False},
+        ],
+        "sample_artifact": {
+            "doc_type": "Generator Paralleling PLC & Modbus I/O Schematic",
+            "revision": "Rev 0 (Awaiting EOR Register Map)",
+            "summary": "PLC control rack wiring and generator load-share communication map.",
+            "rows": [
+                {"Sheet": "E-301", "Title": "Paralleling PLC Digital Inputs/Outputs (Breaker 52a/52b)", "Status": "⏳ Queued"},
+                {"Sheet": "E-302", "Title": "Modbus TCP/RTU Register Map to Cat/Cummins Gensets", "Status": "🚨 Blocked (EOR)"},
+            ],
+        },
     },
     {
         "task_id": "T-301",
@@ -946,6 +1140,22 @@ DEFAULT_DAILY_TASKS = [
         "actual_hrs": 3.0,
         "next_arena": "Peer QC / Sr. Engineer",
         "status": DESIGNER_DAILY_LANES[2],
+        "folder_path": r"\\MCM-Vault\Projects\2026\MCM-2603_Solar_BESS_4000A\03_Schematics",
+        "file_name": "MCM-2603_EUSERC_Metering_RevA.dwg",
+        "working_note": "Used pre-built EUSERC 315/347 utility CT compartment assembly from Master Library—zero custom edits needed.",
+        "checkpoints": [
+            {"label": "EUSERC utility CT landing pads placed", "done": True},
+            {"label": "Utility test-switch & potential fuse blocks wired", "done": True},
+        ],
+        "sample_artifact": {
+            "doc_type": "4000A EUSERC Utility Metering Compartment Schematic",
+            "revision": "Rev A — Passed Pre-Check",
+            "summary": "Standardized EUSERC utility metering section built directly from Master Symbol Library.",
+            "rows": [
+                {"Section": "Utility Pull/CT", "Standard": "EUSERC Dwg 315 / 347 (4000A, 480V 3Ph 4W)", "Status": "✅ Verified"},
+                {"Section": "Test Switch", "Standard": "10-Pole Meter Test Switch + Sealable Cover", "Status": "✅ Verified"},
+            ],
+        },
     },
     {
         "task_id": "T-302",
@@ -957,6 +1167,23 @@ DEFAULT_DAILY_TASKS = [
         "actual_hrs": 4.0,
         "next_arena": "Mechanical / Sheet-Metal",
         "status": DESIGNER_DAILY_LANES[1],
+        "folder_path": r"\\MCM-Vault\Projects\2026\MCM-2603_Solar_BESS_4000A\01_Elevations",
+        "file_name": "MCM-2603_Front_Elevation_RevA.dwg",
+        "working_note": "Front elevation and 4000A silver-plated busbar riser detail 85% complete; checking NEMA 3R pad anchor dimensions.",
+        "checkpoints": [
+            {"label": "Front elevation & breaker handle heights dimensioned", "done": True},
+            {"label": "4000A copper busbar riser & neutral bar detailed", "done": True},
+            {"label": "Base channel anchor bolt pattern verified", "done": False},
+        ],
+        "sample_artifact": {
+            "doc_type": "4000A Switchboard Front Elevation & Busbar Riser (In Progress — 85%)",
+            "revision": "Rev A (Working DWG)",
+            "summary": "UL 891 front elevation and 4000A main busbar cross-section.",
+            "rows": [
+                {"View": "Front Elevation", "Dimensions": "90\" H x 108\" W x 36\" D (NEMA 3R)", "Status": "✅ Complete"},
+                {"View": "Busbar Detail", "Dimensions": "4x (1/4\" x 6\") Copper per Phase, 100kAIC Braced", "Status": "🔄 Finalizing Anchors"},
+            ],
+        },
     },
     {
         "task_id": "T-303",
@@ -968,6 +1195,22 @@ DEFAULT_DAILY_TASKS = [
         "actual_hrs": 3.0,
         "next_arena": "Customer Submittal Desk",
         "status": DESIGNER_DAILY_LANES[0],
+        "folder_path": r"\\MCM-Vault\Projects\2026\MCM-2603_Solar_BESS_4000A\05_Submittals",
+        "file_name": "MCM-2603_UL891_QC_Checklist.pdf",
+        "working_note": "Ready to run 12-point UL 891 self-check right after T-302 finishes.",
+        "checkpoints": [
+            {"label": "12-point UL 891 & EUSERC self-check completed", "done": False},
+            {"label": "Submittal PDF stamped for Customer Desk", "done": False},
+        ],
+        "sample_artifact": {
+            "doc_type": "12-Point UL 891 Quality Gate Checklist",
+            "revision": "Template v2.4",
+            "summary": "Pre-submittal quality gate verifying wire bending space, busbar ampacity, and utility seal provisions.",
+            "rows": [
+                {"Gate Check": "NEC 312.6 Wire Bending Space", "Requirement": "Min 14 in for 600 kcmil parallel lugs", "Status": "⏳ Pending T-302"},
+                {"Gate Check": "Master Library SKU Audit", "Requirement": "0 unlinked blocks in BOM export", "Status": "⏳ Pending T-302"},
+            ],
+        },
     },
     {
         "task_id": "T-401",
@@ -979,6 +1222,22 @@ DEFAULT_DAILY_TASKS = [
         "actual_hrs": 4.0,
         "next_arena": "External Symbol Library Team",
         "status": DESIGNER_DAILY_LANES[0],
+        "folder_path": r"\\MCM-Vault\Projects\2026\MCM-2604_Microgrid_38kV\00_Intake_Specs",
+        "file_name": "MCM-2604_Symbol_Triage_Batch01.csv",
+        "working_note": "Pre-sprint intake check to ensure all 38kV PT/CT & relay blocks are ready before Sprint 15.",
+        "checkpoints": [
+            {"label": "Customer 38kV spec cross-checked vs Master Library", "done": False},
+            {"label": "Missing relay symbols batched with ERP SKUs", "done": False},
+        ],
+        "sample_artifact": {
+            "doc_type": "Pre-Sprint Symbol Triage Batch (External Library SLA)",
+            "revision": "Batch 01",
+            "summary": "Deduplicated component list sent to the external symbol library team prior to drafting kickoff.",
+            "rows": [
+                {"Component": "38kV Cast-Resin Potential Transformer (350:1)", "Action": "New Symbol Ticket #LIB-884", "SLA Target": "48 Hrs"},
+                {"Component": "LS ELECTRIC 38kV Vacuum Breaker Cubicle", "Action": "✅ Already in Master Library", "SLA Target": "Immediate"},
+            ],
+        },
     },
     {
         "task_id": "T-402",
@@ -990,6 +1249,22 @@ DEFAULT_DAILY_TASKS = [
         "actual_hrs": 5.0,
         "next_arena": "Mechanical / Sheet-Metal",
         "status": DESIGNER_DAILY_LANES[0],
+        "folder_path": r"\\MCM-Vault\Projects\2026\MCM-2604_Microgrid_38kV\04_Mech_Layout",
+        "file_name": "MCM-2604_PDC_Skid_Layout_Rev0.dwg",
+        "working_note": "Coordinating 42-ft sheltered-aisle PDC structural base and highway shipping splits.",
+        "checkpoints": [
+            {"label": "PDC aisle width & breaker withdrawal clearance verified", "done": False},
+            {"label": "Structural I-beam shipping split joints locked", "done": False},
+        ],
+        "sample_artifact": {
+            "doc_type": "38kV Sheltered-Aisle PDC Structural Skid Footprint",
+            "revision": "Rev 0 (Preliminary)",
+            "summary": "Overall PDC building footprint and breaker withdrawal aisle dimensions.",
+            "rows": [
+                {"Zone": "38kV Lineup Aisle", "Dimension": "42'-0\" L x 14'-6\" W x 12'-0\" H", "Status": "⏳ Queued"},
+                {"Zone": "Breaker Withdrawal Clearance", "Dimension": "78 in Clear Front Aisle", "Status": "⏳ Queued"},
+            ],
+        },
     },
 ]
 
@@ -1037,6 +1312,7 @@ def init_or_reset_demo_state(reset_to_hub: bool = False):
     st.session_state.friction_logs = copy.deepcopy(DEFAULT_FRICTION_LOGS)
     st.session_state.erp_sync_history = []
     st.session_state.selected_req_id = "MCM-2601"
+    st.session_state.selected_artifact_id = "T-103"
     st.session_state.demo_dirty = False
     if reset_to_hub:
         st.query_params["view"] = "hub"
@@ -1044,17 +1320,18 @@ def init_or_reset_demo_state(reset_to_hub: bool = False):
 if "base_app_url" not in st.session_state:
     st.session_state.base_app_url = "https://mcm-scrum-demo.streamlit.app"
 
-if "backlog_items" not in st.session_state or "sprint_history" not in st.session_state:
+if "backlog_items" not in st.session_state or "daily_tasks" not in st.session_state or "checkpoints" not in st.session_state.daily_tasks[0]:
     init_or_reset_demo_state(reset_to_hub=False)
 
 # ---------------------------------------------------------
-# QUERY PARAM ROUTING FOR QR CODES
+# QUERY PARAM ROUTING FOR QR CODES & DEEP ARTIFACT LINKS
 # ---------------------------------------------------------
 VIEW_OPTIONS = {
     "hub": "📱 Presentation QR Hub (Start Here)",
     "coo": "🏢 Byron Black (COO / Executive & ERP Bridge)",
     "manager": "🧭 Wes Johnson (Engineering Manager & AI Stats)",
-    "engineer": "⚡ Design Engineer (Daily Tasks & Handoffs)",
+    "engineer": "⚡ Design Engineer (Daily Tasks & File Links)",
+    "artifact": "📄 Live Project File / Drawing Preview (Demo Link)",
     "cross_team": "🤝 Cross-Team MCM Sync (Sales, Mech & Fab)",
     "rollout_90": "🗓️ First 90-Day 'No-Shock' Rollout Plan",
 }
@@ -1062,6 +1339,10 @@ VIEW_OPTIONS = {
 qp_view = st.query_params.get("view", "hub")
 if qp_view not in VIEW_OPTIONS:
     qp_view = "hub"
+
+qp_artifact = st.query_params.get("artifact", None)
+if qp_artifact and any(t["task_id"] == qp_artifact for t in st.session_state.daily_tasks):
+    st.session_state.selected_artifact_id = qp_artifact
 
 # ---------------------------------------------------------
 # SIDEBAR NAVIGATION, RESET CONTROL & LIVE URL CONFIG
@@ -1116,10 +1397,10 @@ st.markdown(f"""
 if selected_key == "hub":
     render_view_guide(
         title="How to Navigate This Interactive Prototype",
-        purpose="Connects MCM's external symbol library workflow, Design Engineering daily tasks, live sprint telemetry, and AI decision analytics through role-specific QR workflows.",
+        purpose="Connects MCM's external symbol library workflow, Design Engineering daily tasks, zero-surveillance file/folder visibility, and AI decision analytics.",
         steps=[
             ("Step 1 — Scan", "Point a phone camera at the Master QR Code on the left (or any Role QR Code on the right) to launch that perspective on mobile."),
-            ("Step 2 — Complete Tasks & Watch Telemetry Update", "In the Design Engineer view, complete a daily task (logging actual hours) and watch Velocity, Business Value, and AI Automation recommendations update live in the Manager and COO views."),
+            ("Step 2 — Test File Links & Checkpoints", "In the Design Engineer view, update a file revision, check off sub-deliverables, or click any file link to preview the live drawing/BOM artifact."),
             ("Step 3 — Reset Anytime", "Click 'Reset Demo to Default State' in the left sidebar to restore all baseline projects, tasks, and sprint stats."),
         ],
     )
@@ -1134,17 +1415,17 @@ if selected_key == "hub":
         st.image(make_qr_bytes(hub_url), width=230)
         st.code(hub_url, language="text")
         st.markdown(
-            "**Live Sync:** Every role shares live telemetry—completing daily tasks or logging hours in the Design Engineer view immediately updates the Sprint Velocity charts and AI Advisor."
+            "**Live Sync:** Every role shares live telemetry—checking off sub-milestones, updating file notes, or completing daily tasks immediately updates the Manager and COO Workbench Pulse."
         )
         st.markdown("</div>", unsafe_allow_html=True)
 
     with col_roles:
         r1, r2 = st.columns(2)
         role_cards = [
-            ("coo", "🏢 Byron Black (COO / Executive)", "Track multi-sprint velocity, Business Value delivered, External Library SLA, ERP staging, and ask the AI Advisor hiring/automation questions."),
-            ("manager", "🧭 Wes Johnson (Eng. Manager)", "Visual MCM Arena board, task-type cycle times (est vs. actual hrs), AI Decision Advisor, external symbol SLA queue, and coaching."),
-            ("engineer", "⚡ Design Engineer (Daily Tasks)", "Click a Requirement Card, pull daily tasks, log actual hours on completion, and route deliverables to Purchasing/Mech/Peer QC."),
-            ("cross_team", "🤝 Sales, Mech & Shop Floor", "Live cross-department handoff board showing Sales intake, Long-Lead BOMs, Peer QC, and Enoch Fabrication release."),
+            ("coo", "🏢 Byron Black (COO / Executive)", "See the Live Designer Workbench Pulse (active files & checkpoints), Sprint Telemetry, AI Advisor, and Oracle ERP staging."),
+            ("manager", "🧭 Wes Johnson (Eng. Manager)", "Visual MCM Arena board, Live Designer Workbench Pulse, task-type cycle times, AI Decision Advisor, and coaching."),
+            ("engineer", "⚡ Design Engineer (Daily Tasks)", "Click a Requirement Card, pull daily tasks, check off sub-milestones, link your working CAD/BOM file, and pass to next team."),
+            ("artifact", "📄 Live File / Artifact Preview", "Jump directly into sample switchgear 3-line schematics, ERP eBOMs, and mechanical clearance sheets linked from task cards."),
         ]
         for idx, (r_key, r_title, r_desc) in enumerate(role_cards):
             target_col = r1 if idx % 2 == 0 else r2
@@ -1170,12 +1451,12 @@ if selected_key == "hub":
 # =========================================================
 elif selected_key == "coo":
     render_view_guide(
-        title="Executive Throughput, Sprint Telemetry & AI Decision Bridge (COO View)",
-        purpose="Gives leadership longitudinal visibility into story points, business value, task-type cycle times, and AI-backed guidance on hiring, training, and automation.",
+        title="Executive Throughput, Live Workbench Pulse & ERP Bridge (COO View)",
+        purpose="Gives leadership effortless visibility into active engineering files, sprint velocity, task-type cycle times, and validated ERP BOM staging without micromanaging designers.",
         steps=[
-            ("Step 1 — Review Executive KPIs", "Check External Library Impact, ERP BOM readiness, Peer QC pass rate, and live sprint points."),
-            ("Step 2 — Explore Sprint Telemetry & AI Advisor", "Open Tab 2 to inspect multi-sprint velocity, estimated vs. actual hours per task type, and ask AI questions about hiring or automation."),
-            ("Step 3 — Test ERP Sync & Arena Board", "Use Tabs 1 & 3 to simulate validated eBOM-to-ERP staging and inspect the live 6-stage MCM Arena board."),
+            ("Step 1 — Check Live Workbench Pulse", "Use Tab 1 to see what each designer is working on right now—including their folder path, file revision, checkpoint %, and 1-click file preview."),
+            ("Step 2 — Test ERP Sync & AI Telemetry", "Use Tabs 2 & 3 to simulate validated eBOM-to-ERP staging, inspect multi-sprint velocity, and ask AI hiring/automation questions."),
+            ("Step 3 — Inspect MCM Arena Board", "Use Tab 4 to see all active switchgear lineups moving across MCM departments."),
         ],
     )
 
@@ -1192,12 +1473,15 @@ elif selected_key == "coo":
     m4.metric("Active Sprint Scope", f"{total_pts} pts", f"{open_blockers} Blocker(s) Escalated")
 
     st.divider()
-    tab_erp, tab_stats, tab_bv, tab_board = st.tabs([
-        "🔌 1. Live ERP Bridge & Library Gate",
-        "🤖 2. Sprint Telemetry & AI Advisor",
-        "📊 3. Business Value Alignment",
+    tab_pulse, tab_erp, tab_stats, tab_board = st.tabs([
+        "👀 1. Live Designer Workbench Pulse",
+        "🔌 2. Live ERP Bridge & Library Gate",
+        "🤖 3. Sprint Telemetry & AI Advisor",
         "🗂️ 4. Live Visual MCM Arena Board",
     ])
+
+    with tab_pulse:
+        render_active_workbench_snapshot(viewer_key="coo_wb")
 
     with tab_erp:
         st.markdown("#### External Symbol Library → ERP Staging Handshake")
@@ -1275,23 +1559,6 @@ elif selected_key == "coo":
     with tab_stats:
         render_telemetry_and_ai_panel(panel_key="coo_stats")
 
-    with tab_bv:
-        st.markdown("#### Prioritizing Engineering Capacity by Business Value")
-        df_bv = pd.DataFrame([
-            {
-                "Job ID": i["id"],
-                "Project": i["title"],
-                "Business Value (1-100)": i["business_value"],
-                "Effort (Story Pts)": i["story_points"],
-                "Daily Tasks Done": f"{get_req_task_stats(i['id'])[0]}/{get_req_task_stats(i['id'])[1]}",
-                "Library Symbols Ready": "✅ Ready" if i.get("library_compliant", True) else "⏳ Pre-Sprint Vendor Queue",
-                "MCM Arena Stage": i["stage"],
-                "Lead Engineer": i["owner"],
-            }
-            for i in st.session_state.backlog_items
-        ]).sort_values(by="Business Value (1-100)", ascending=False)
-        st.dataframe(df_bv, use_container_width=True, hide_index=True)
-
     with tab_board:
         st.markdown("#### Executive Visual Snapshot — All Active Switchgear Lineups Across MCM Arenas")
         render_visual_arena_board(board_key="coo_board")
@@ -1301,19 +1568,19 @@ elif selected_key == "coo":
 # =========================================================
 elif selected_key == "manager":
     render_view_guide(
-        title="Engineering Manager Command Center (Arena Board, AI Telemetry & Coaching)",
-        purpose="Tracks real-time sprint velocity, business value, and task-type cycle times so you can make data-backed decisions on training, hiring, and CAD/ERP automation.",
+        title="Engineering Manager Command Center (Workbench Pulse, Arena Board & AI Telemetry)",
+        purpose="Gives you instant, non-intrusive visibility into every designer's active file, folder path, and sub-checkpoint progress while tracking sprint stats for hiring, training, and automation.",
         steps=[
-            ("Step 1 — Visual MCM Arena Board", "Use Tab 1 to monitor what every designer is working on across all 6 MCM Arenas and move cards in 1 click."),
+            ("Step 1 — Check Live Workbench & Arena Board", "Use Tab 1 to see each designer's active drawing/BOM file, folder path, checkpoint %, and 1-click file preview right above the 6-stage MCM Arena board."),
             ("Step 2 — Sprint Stats & AI Decision Advisor", "Use Tab 2 to inspect multi-sprint velocity, estimated vs. actual task times, and ask AI questions on hiring, training, or automation."),
-            ("Step 3 — Assign Value, Add Tasks & Coach", "Use Tabs 3–6 to score Business Value, break out daily tasks, coach engineer skills, and manage the external symbol library queue."),
+            ("Step 3 — Assign Value, Add Tasks & Coach", "Use Tabs 3–6 to score Business Value, break out daily tasks with folder paths, coach engineer skills, and manage the external symbol library queue."),
         ],
     )
 
     render_video_guide("🎬 Watch Quick Video Guide: Engineering Manager Daily & Sprint Workflow", "manager_walkthrough.mp4")
 
     t_board, t_stats, t_assign, t_new, t_skills, t_tools = st.tabs([
-        "🗂️ 1. Visual MCM Arena Board",
+        "🗂️ 1. Workbench Pulse & Arena Board",
         "🤖 2. Sprint Stats & AI Advisor",
         "🎯 3. Assign Value & Fit",
         "➕ 4. Add Requirement & Tasks",
@@ -1322,6 +1589,8 @@ elif selected_key == "manager":
     ])
 
     with t_board:
+        render_active_workbench_snapshot(viewer_key="mgr_wb")
+        st.divider()
         f_col1, f_col2 = st.columns([1.2, 2.5])
         with f_col1:
             designer_filter = st.selectbox(
@@ -1410,8 +1679,9 @@ elif selected_key == "manager":
                     },
                 })
                 if n_task1.strip():
+                    t1_id = f"T-{len(st.session_state.daily_tasks) + 501}"
                     st.session_state.daily_tasks.append({
-                        "task_id": f"T-{len(st.session_state.daily_tasks) + 501}",
+                        "task_id": t1_id,
                         "req_id": clean_id,
                         "owner": n_owner,
                         "task_type": n_type1,
@@ -1420,10 +1690,24 @@ elif selected_key == "manager":
                         "actual_hrs": 4.0,
                         "next_arena": "Purchasing / Oracle ERP",
                         "status": DESIGNER_DAILY_LANES[0],
+                        "folder_path": rf"\\MCM-Vault\Projects\2026\{clean_id}\02_ERP_BOM",
+                        "file_name": f"{clean_id}_Breaker_eBOM_Rev0.xlsx",
+                        "working_note": "Ready to pull and verify Master Library SKUs.",
+                        "checkpoints": [
+                            {"label": "Verify breaker SKUs in Master Library", "done": False},
+                            {"label": "Stage eBOM to Oracle ERP Gate 1", "done": False},
+                        ],
+                        "sample_artifact": {
+                            "doc_type": f"{clean_id} Engineering BOM (eBOM)",
+                            "revision": "Rev 0 (Template)",
+                            "summary": "Generated from Master Symbol Library attributes.",
+                            "rows": [{"Item": "1", "Part Number": "LS-ACB-2000A", "Description": "2000A Drawout Breaker", "Status": "⏳ Pending"}],
+                        },
                     })
                 if n_task2.strip():
+                    t2_id = f"T-{len(st.session_state.daily_tasks) + 502}"
                     st.session_state.daily_tasks.append({
-                        "task_id": f"T-{len(st.session_state.daily_tasks) + 502}",
+                        "task_id": t2_id,
                         "req_id": clean_id,
                         "owner": n_owner,
                         "task_type": n_type2,
@@ -1432,6 +1716,19 @@ elif selected_key == "manager":
                         "actual_hrs": 5.0,
                         "next_arena": "Peer QC / Sr. Engineer",
                         "status": DESIGNER_DAILY_LANES[0],
+                        "folder_path": rf"\\MCM-Vault\Projects\2026\{clean_id}\03_Schematics",
+                        "file_name": f"{clean_id}_3Line_Rev0.dwg",
+                        "working_note": "Ready to pull into Today's Focus.",
+                        "checkpoints": [
+                            {"label": "Place Master Library 1-line & 3-line blocks", "done": False},
+                            {"label": "Run Peer QC check before submittal", "done": False},
+                        ],
+                        "sample_artifact": {
+                            "doc_type": f"{clean_id} 1-Line & 3-Line Schematics",
+                            "revision": "Rev 0 (Template)",
+                            "summary": "Drafted using standardized Master Symbol Library blocks.",
+                            "rows": [{"Sheet": "E-101", "Title": "Main Switchboard 3-Line Diagram", "Status": "⏳ Pending"}],
+                        },
                     })
                 st.session_state.demo_dirty = True
                 st.success(f"Added {clean_id} and its daily tasks! Check the Design Engineer view to pull them.")
@@ -1465,16 +1762,16 @@ elif selected_key == "manager":
         st.dataframe(pd.DataFrame(st.session_state.friction_logs), use_container_width=True, hide_index=True)
 
 # =========================================================
-# VIEW 4: DESIGN ENGINEER (2-TIER: REQUIREMENT -> DAILY TASKS)
+# VIEW 4: DESIGN ENGINEER (2-TIER: REQUIREMENT -> DAILY TASKS + FILE LINKS)
 # =========================================================
 elif selected_key == "engineer":
     render_view_guide(
-        title="Design Engineer Daily Workspace (Requirement Cards → Achievable Daily Tasks)",
-        purpose="Focuses each designer on bite-sized daily tasks, automatically logs estimated vs. actual task cycle times for sprint analytics, and routes completed deliverables to the next MCM department.",
+        title="Design Engineer Daily Workspace (Requirement Cards → Daily Tasks & File Links)",
+        purpose="Lets designers share their active folder path, drawing revision, and sub-checkpoint progress in 5 seconds—giving managers and the COO clear visibility with zero screen monitoring.",
         steps=[
             ("Step 1 — Tap Your Name & Select a Requirement Card", "Pick your name below, then click any active Switchgear Requirement Card to load its achievable daily tasks."),
-            ("Step 2 — Pull a Daily Task, Log Actual Time & Pass to Next Team", "Pull a task into 'Today's Focus', enter actual hours spent when finished, and click '✅ Done → Pass' to route it to Purchasing, Mechanical, or Peer QC."),
-            ("Step 3 — Release Finished Requirement to Next MCM Arena", "Once all daily tasks on a Requirement Card are Done, click 'Release Package to Next MCM Arena' to hand off the full lineup."),
+            ("Step 2 — Pull a Task, Check Off Milestones & Share File/Note", "In 'Today's Focus', check off quick sub-deliverables, update your working file name or 1-line note, or click the file link to preview the demo artifact."),
+            ("Step 3 — Log Actual Hours & Pass to Next Team", "Click '✅ Done → Pass' to route the completed deliverable to Purchasing, Mechanical, or Peer QC, then release the full lineup once all tasks finish."),
         ],
     )
 
@@ -1558,8 +1855,8 @@ elif selected_key == "engineer":
 
     st.divider()
 
-    # TIER 2: 3-COLUMN DAILY ACHIEVABLE TASK BOARD
-    st.markdown(f"#### Step 2 — Achievable Daily Tasks for `{active_req['id']}` (Pull → Focus Today → Log Hours & Pass to Next Team)")
+    # TIER 2: 3-COLUMN DAILY ACHIEVABLE TASK BOARD WITH FILE/FOLDER & CHECKPOINTS
+    st.markdown(f"#### Step 2 — Achievable Daily Tasks for `{active_req['id']}` (Pull → Update File/Checkpoints → Pass to Next Team)")
 
     req_tasks = [t for t in st.session_state.daily_tasks if t["req_id"] == active_req["id"]]
 
@@ -1587,17 +1884,49 @@ elif selected_key == "engineer":
                 <div class="{c_cls}">
                     <div class="kanban-card-meta"><strong>{task['task_id']}</strong> • {task['task_type']}<br>{time_label}</div>
                     <div class="kanban-card-title">{task['title']}</div>
+                    <div class="file-path-box">📂 {task.get('folder_path', '')}<br>📄 <strong>{task.get('file_name', '')}</strong></div>
                     <div class="{h_cls}">{h_prefix}{task['next_arena']}</div>
                 </div>
                 """, unsafe_allow_html=True)
 
+                if st.button(f"🔗 Open Demo File ({task.get('file_name', 'Preview')})", key=f"art_btn_{task['task_id']}", use_container_width=True):
+                    st.session_state.selected_artifact_id = task["task_id"]
+                    st.query_params["view"] = "artifact"
+                    st.query_params["artifact"] = task["task_id"]
+                    st.rerun()
+
                 if l_idx == 0:
-                    if st.button("▶ Pull into Today's Focus", key=f"pull_{task['task_id']}", use_container_width=True):
+                    if st.button("▶ Pull into Today's Focus", key=f"pull_{task['task_id']}", use_container_width=True, type="primary"):
                         st.session_state.daily_tasks[real_t_idx]["status"] = DESIGNER_DAILY_LANES[1]
                         st.session_state.demo_dirty = True
                         st.toast(f"Pulled {task['task_id']} into Today's Focus!")
                         st.rerun()
                 elif l_idx == 1:
+                    with st.expander("📂 Share Working File, Checkpoints & 1-Line Pulse", expanded=True):
+                        # Quick sub-checkpoints
+                        checks = task.get("checkpoints", [])
+                        for c_i, chk in enumerate(checks):
+                            new_val = st.checkbox(chk["label"], value=chk["done"], key=f"chk_{task['task_id']}_{c_i}")
+                            if new_val != chk["done"]:
+                                st.session_state.daily_tasks[real_t_idx]["checkpoints"][c_i]["done"] = new_val
+                                st.session_state.demo_dirty = True
+                                st.rerun()
+
+                        new_fname = st.text_input(
+                            "Active File / Revision Name:",
+                            value=task.get("file_name", ""),
+                            key=f"fn_{task['task_id']}",
+                        )
+                        new_note = st.text_input(
+                            "1-Line Status Pulse (visible to Manager/COO):",
+                            value=task.get("working_note", ""),
+                            key=f"wn_{task['task_id']}",
+                        )
+                        if new_fname != task.get("file_name", "") or new_note != task.get("working_note", ""):
+                            st.session_state.daily_tasks[real_t_idx]["file_name"] = new_fname
+                            st.session_state.daily_tasks[real_t_idx]["working_note"] = new_note
+                            st.session_state.demo_dirty = True
+
                     logged_hrs = st.number_input(
                         "Actual Hours Spent (feeds AI cycle-time stats):",
                         min_value=0.5,
@@ -1612,6 +1941,8 @@ elif selected_key == "engineer":
                         st.session_state.demo_dirty = True
                         st.rerun()
                     if b_right.button("✅ Done → Pass", key=f"done_{task['task_id']}", use_container_width=True, type="primary"):
+                        for c_item in st.session_state.daily_tasks[real_t_idx].get("checkpoints", []):
+                            c_item["done"] = True
                         st.session_state.daily_tasks[real_t_idx]["actual_hrs"] = logged_hrs
                         st.session_state.daily_tasks[real_t_idx]["status"] = DESIGNER_DAILY_LANES[2]
                         st.session_state.demo_dirty = True
@@ -1656,7 +1987,80 @@ elif selected_key == "engineer":
                 st.success("Logged to Wes's Manager Queue for deduplication & external vendor dispatch!")
 
 # =========================================================
-# VIEW 5: CROSS-TEAM MCM SYNC (SALES, MECH & SHOP FLOOR)
+# VIEW 5: LIVE PROJECT FILE / ARTIFACT PREVIEW (DEMO LINK TARGET)
+# =========================================================
+elif selected_key == "artifact":
+    render_view_guide(
+        title="Live Project File, Folder & Deliverable Preview (Zero-Surveillance Artifact Link)",
+        purpose="Demonstrates what happens when a Manager, COO, or Peer Reviewer clicks the file link on a designer's task card—showing the exact folder path, drawing revision, checkpoints, and structured BOM/schematic metadata.",
+        steps=[
+            ("Step 1 — Switch Any Project File", "Use the dropdown below (or click a file button from any task card) to inspect sample 3-line schematics, ERP BOMs, or mechanical clearance sheets."),
+            ("Step 2 — Verify Checkpoint & Revision State", "See the designer's live checkpoint progress, 1-line status note, and network vault folder path."),
+            ("Step 3 — Jump Back to Any Role", "Use the quick navigation buttons below to return to the Design Engineer, Manager, or COO view."),
+        ],
+    )
+
+    all_tasks = st.session_state.daily_tasks
+    task_ids = [t["task_id"] for t in all_tasks]
+    default_art = st.session_state.get("selected_artifact_id", "T-103")
+    if default_art not in task_ids:
+        default_art = task_ids[0]
+
+    sel_art_id = st.selectbox(
+        "Select Linked Project File / Task Artifact to Inspect:",
+        options=task_ids,
+        index=task_ids.index(default_art),
+        format_func=lambda tid: next(
+            f"{t['req_id']} ({t['task_id']}) — {t['file_name']} [{t['owner'].split(' (')[0]}]"
+            for t in all_tasks
+            if t["task_id"] == tid
+        ),
+    )
+    st.session_state.selected_artifact_id = sel_art_id
+    art_task = next(t for t in all_tasks if t["task_id"] == sel_art_id)
+    art_info = art_task.get("sample_artifact", {})
+
+    checks = art_task.get("checkpoints", [])
+    done_c = sum(1 for c in checks if c["done"])
+    total_c = max(len(checks), 1)
+
+    c_meta, c_qr_art = st.columns([2.4, 0.8])
+    with c_meta:
+        st.markdown(f"""
+        <div class="workbench-card">
+            <div style="font-size:0.82rem; font-weight:700; color:#1d4ed8;">{art_info.get('doc_type', 'Switchgear Deliverable')} • {art_info.get('revision', 'Rev A')}</div>
+            <h4 style="margin:4px 0;">📄 {art_task['file_name']}</h4>
+            <div class="file-path-box">📂 Vault Folder Path: <strong>{art_task['folder_path']}</strong></div>
+            <div><span class="owner-chip">👤 Designer: {art_task['owner']}</span> <span class="pts-chip">Stage: {art_task['status']}</span> <span class="pts-chip">Checkpoints: {done_c}/{total_c}</span></div>
+            <div class="note-pulse-box">💬 <strong>Designer Pulse Note:</strong> "{art_task.get('working_note', '')}"</div>
+        </div>
+        """, unsafe_allow_html=True)
+    with c_qr_art:
+        art_url = f"{st.session_state.base_app_url.rstrip('/')}/?view=artifact&artifact={sel_art_id}"
+        st.caption("Direct File QR Link")
+        st.image(make_qr_bytes(art_url), width=110)
+
+    st.markdown(f"**Deliverable Summary:** {art_info.get('summary', '')}")
+    if art_info.get("rows"):
+        st.dataframe(pd.DataFrame(art_info["rows"]), use_container_width=True, hide_index=True)
+
+    st.markdown("**Sub-Deliverable Checkpoints:**")
+    for c_item in checks:
+        st.write(f"{'✅' if c_item['done'] else '⬜'} {c_item['label']}")
+
+    nav1, nav2, nav3 = st.columns(3)
+    if nav1.button("⚡ Back to Design Engineer View", use_container_width=True):
+        st.query_params["view"] = "engineer"
+        st.rerun()
+    if nav2.button("🧭 Back to Manager View", use_container_width=True):
+        st.query_params["view"] = "manager"
+        st.rerun()
+    if nav3.button("🏢 Back to COO View", use_container_width=True):
+        st.query_params["view"] = "coo"
+        st.rerun()
+
+# =========================================================
+# VIEW 6: CROSS-TEAM MCM SYNC (SALES, MECH & SHOP FLOOR)
 # =========================================================
 elif selected_key == "cross_team":
     render_view_guide(
@@ -1692,7 +2096,7 @@ elif selected_key == "cross_team":
     render_visual_arena_board(board_key="cross_board")
 
 # =========================================================
-# VIEW 6: FIRST 90-DAY 'NO-SHOCK' ROLLOUT PLAN
+# VIEW 7: FIRST 90-DAY 'NO-SHOCK' ROLLOUT PLAN
 # =========================================================
 elif selected_key == "rollout_90":
     render_view_guide(
@@ -1700,7 +2104,7 @@ elif selected_key == "rollout_90":
         purpose="Maximizes ROI on MCM's external symbol library partnership and earns engineer buy-in by fixing daily friction first before introducing sprint metrics.",
         steps=[
             ("Days 1–30", "Centralize symbol requests to the external library team (eliminating duplicate tickets), lock a shared library path, and baseline cycle times."),
-            ("Days 31–60", "Launch 10-minute QR standups, daily task pull-boards, automated library-to-ERP Gate 1 BOM exports, and Peer QC checklists."),
+            ("Days 31–60", "Launch 10-minute QR standups, daily task pull-boards with file/folder links, automated library-to-ERP Gate 1 BOM exports, and Peer QC checklists."),
             ("Days 61–90", "Deliver predictable sprint velocity forecasts to Sales & Operations, pair engineers for cross-training, and connect AI/BI cycle-time reporting."),
         ],
     )
@@ -1712,7 +2116,7 @@ elif selected_key == "rollout_90":
         st.markdown("""
         * **Zero Process Shock:** Keep active deliveries moving without disrupting engineers with heavy meetings.
         * **Govern the External Symbol Library Team:** Route all symbol requests through a single deduplicated queue, pre-batch new parts during Contract & Spec Intake, and enforce a 48-hr vendor SLA.
-        * **Visual Workflow Mapping:** Map all active LV/MV jobs onto the 6-stage MCM Arena board to expose hidden bottlenecks.
+        * **Visual Workflow Mapping:** Map all active LV/MV jobs onto the 6-stage MCM Arena board with standardized Vault folder/file links.
         * **Baseline Cycle Times:** Begin logging estimated vs. actual task-type hours to pinpoint automation candidates.
         """)
         st.markdown("</div>", unsafe_allow_html=True)
@@ -1721,7 +2125,7 @@ elif selected_key == "rollout_90":
         st.markdown('<div class="role-card">', unsafe_allow_html=True)
         st.markdown("### Days 31–60: Cadence & Library-to-ERP Gates")
         st.markdown("""
-        * **10-Minute QR Daily Standups:** Fast, focused check-ins where designers pull achievable daily tasks and clear blockers—not micromanagement.
+        * **10-Minute QR Daily Standups:** Fast, focused check-ins where designers pull achievable daily tasks, update file revisions/checkpoints, and clear blockers.
         * **SMART Requirement Breakdown:** Break multi-week switchgear lineups into single-day tasks with explicit next-department handoff tags.
         * **Long-Lead BOM Release (ERP):** Enforce eBOM extraction directly from verified external-library blocks into Oracle ERP for long-lead breakers and relays.
         * **Peer QC & Mechanical Sync:** Launch standardized schematic, Kirk-key interlock, and busbar clearance reviews before fabrication release.
