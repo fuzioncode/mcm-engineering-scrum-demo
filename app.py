@@ -480,7 +480,7 @@ def generate_ai_decision_response(question: str) -> str:
         <p><strong>Current Team Utilization:</strong> <strong>{util_pct}%</strong> ({total_assigned} of {total_cap} weekly engineering hours allocated) with sprint velocity up <strong>+{vel_gain}%</strong> ({first_vel} → {latest_vel} pts/sprint) since integrating the external symbol library workflow.</p>
         <ul>
             <li><strong>Immediate Action (Next 30 Days):</strong> Hold off on a reactive hire while automating <strong>{top_overrun['task_type']}</strong> (currently running <strong>+{top_overrun['Variance_%']}%</strong> over estimate), which frees roughly 10–12 hrs/week of existing team capacity.</li>
-            <li><strong>Hiring Trigger Threshold:</strong> Once Enoch production volume pushes team utilization above <strong>88% for two consecutive sprints</strong> after automation, add a <strong>Design Engineer I/II</strong> focused on UL 891 / EUSERC packages so Alex Rivera stays dedicated to 15kV/38kV medium-voltage lineups.</li>
+            <li><strong>Hiring Trigger Threshold:</strong> Once Enoch production volume pushes team utilization above <strong>88% for two consecutive sprints</strong> after automation, add a <strong>Design Engineer I/II</strong> focused on UL 891 / EUSERC packages so Ahmed Amin stays dedicated to 15kV/38kV medium-voltage lineups.</li>
         </ul>
         """
     elif "automat" in q or "script" in q or "process" in q or "python" in q:
@@ -496,10 +496,10 @@ def generate_ai_decision_response(question: str) -> str:
     elif "train" in q or "coach" in q or "skill" in q:
         return f"""
         <h4>📈 Targeted Training & Cross-Training Recommendation</h4>
-        <p><strong>Telemetry Insight:</strong> Junior and mid-level designers complete standard UL 891 / EUSERC layouts on schedule, while cycle times stretch when jobs require <strong>38kV protective relay coordination</strong> or <strong>multi-key Kirk interlock logic</strong>.</p>
+        <p><strong>Telemetry Insight:</strong> The team completes standard UL 891, EUSERC, and NEMA 3R enclosure layouts on schedule, while cycle times stretch when jobs require <strong>38kV protective relay coordination</strong> or <strong>multi-key Kirk interlock logic</strong>.</p>
         <ul>
-            <li><strong>Pairing Plan:</strong> Pair <strong>Jordan Vance</strong> (5/5 Master CAD Library) with <strong>Alex Rivera</strong> (5/5 MV Metal-Clad) on Sprint 15's 38kV PDC lineup (<code>MCM-2604</code>) to build bench depth on medium-voltage jobs.</li>
-            <li><strong>Standardized Checklist:</strong> Roll out a 14-point Peer QC schematic & busbar clearance checklist for <strong>Taylor Brooks</strong> to push first-pass QC accuracy above 95%.</li>
+            <li><strong>Cross-Discipline Pairing Plan:</strong> Pair <strong>Ignacio Paz Biolley</strong> (5/5 Mechanical Enclosure & Busbar Layout) and <strong>Victoire Mukose</strong> (Master CAD Library) with <strong>Ahmed Amin</strong> (5/5 LV/MV Power Systems) on Sprint 15's 38kV PDC lineup (<code>MCM-2604</code>) to build bench depth across electrical and mechanical subsystems.</li>
+            <li><strong>Standardized Checklist:</strong> Roll out a 14-point Peer QC schematic & busbar clearance checklist across all projects to push first-pass QC accuracy above 95%.</li>
         </ul>
         """
     else:
@@ -509,7 +509,7 @@ def generate_ai_decision_response(question: str) -> str:
         <ul>
             <li><strong>Hiring Signal:</strong> Team is at <strong>{util_pct}%</strong> capacity—healthy, with room to absorb Q1 growth once repetitive BOM tasks are automated.</li>
             <li><strong>Automation Priority:</strong> Target <strong>{top_overrun['task_type']}</strong> (<strong>+{top_overrun['Variance_%']}%</strong> time variance) for automated Master Library → Oracle ERP export.</li>
-            <li><strong>People & Craftsmanship Impact:</strong> First-pass Peer QC is at 91% with active peer recognition across all three engineers.</li>
+            <li><strong>People & Craftsmanship Impact:</strong> First-pass Peer QC is at 91% with active peer recognition across Ahmed, Ignacio, and Victoire.</li>
         </ul>
         """
 
@@ -588,7 +588,7 @@ def render_recognition_and_rewards_panel(role_mode: str, current_sender: str):
         pts_award = 50 if role_mode in ("manager", "coo") else 25
         msg_txt = st.text_input(
             "What did they do great?",
-            placeholder="e.g., Caught a CT ratio mismatch before submittal and helped Jordan finish on time",
+            placeholder="e.g., Caught a CT ratio mismatch before submittal and helped Ignacio finish on time",
             key=f"kudos_msg_{role_mode}",
         )
         btn_txt = f"🏆 Award Recognition (+{pts_award} Pts)" if role_mode in ("manager", "coo") else f"🙌 Send Peer Shoutout (+{pts_award} Pts)"
@@ -1013,7 +1013,7 @@ def render_telemetry_and_ai_panel(panel_key: str):
         st.markdown(f'<div class="ai-insight-box">{generate_ai_decision_response(user_q)}</div>', unsafe_allow_html=True)
 
 # ---------------------------------------------------------
-# DEFAULT SEED DATA (WITH RECOGNITION, BADGES & KUDOS WALL)
+# DEFAULT SEED DATA (REAL MCM / LS ELECTRIC TEAM ROSTER)
 # ---------------------------------------------------------
 DEFAULT_ERP_CONFIG = {
     "system": "Oracle ERP / NetSuite (MCM Standard)",
@@ -1025,61 +1025,61 @@ DEFAULT_ERP_CONFIG = {
 
 DEFAULT_ENGINEERS = [
     {
-        "name": "Alex Rivera (Sr. Design Eng)",
+        "name": "Ahmed Amin (Design Eng — LV/MV Power Systems)",
         "capacity_hrs": 40,
         "assigned_hrs": 32,
         "velocity_avg": 18,
         "kudos_pts": 310,
         "first_pass_qc": "96%",
-        "badges": ["🎯 Zero-Redline Peer QC", "🤝 Mentor & Unblocker", "⚡ 15kV/38kV Lead"],
+        "badges": ["🎯 Zero-Redline Peer QC", "🤝 Mentor & Unblocker", "⚡ LV/MV Power Systems"],
         "highlight": "Delivered 15kV DC3 long-lead breaker BOM ahead of schedule with zero Peer QC redlines.",
         "skills": {
             "LV/EUSERC (UL 891)": 5,
             "MV Metal-Clad (38kV)": 5,
-            "Protective Relaying": 4,
-            "Kirk-Key Interlocks": 5,
+            "Protective Relaying": 5,
+            "Mech / Enclosure Layout": 3,
             "Master CAD Library": 4,
         },
-        "growth_plan": "Focus 100% on 15kV/38kV protection & interlock architecture while offloading custom symbol creation to the external symbol library team.",
+        "growth_plan": "Lead 15kV/38kV protection & hardware development architecture while offloading custom symbol creation to the external symbol library team.",
         "tool_need": "Dual 32\" 4K monitors + pre-sprint symbol check on incoming MV specs",
     },
     {
-        "name": "Jordan Vance (Design Eng II)",
+        "name": "Ignacio Paz Biolley (Mechanical Eng & Technologist)",
         "capacity_hrs": 40,
         "assigned_hrs": 28,
-        "velocity_avg": 13,
-        "kudos_pts": 235,
+        "velocity_avg": 14,
+        "kudos_pts": 245,
+        "first_pass_qc": "94%",
+        "badges": ["🛠️ Enclosure & Busbar Pro", "⚡ On-Time Fab Handoff"],
+        "highlight": "Standardized NEMA 3R enclosure cutouts, copper busbar phase clearances, and SolidWorks/DXF fabrication packages.",
+        "skills": {
+            "LV/EUSERC (UL 891)": 4,
+            "MV Metal-Clad (38kV)": 3,
+            "Protective Relaying": 2,
+            "Mech / Enclosure Layout": 5,
+            "Master CAD Library": 4,
+        },
+        "growth_plan": "Pair with Ahmed on 38kV sheltered-aisle PDC structural & busbar layouts; streamline CAD-to-shop-floor DXF releases.",
+        "tool_need": "Automated SolidWorks-to-Oracle sheet-metal BOM & cutout template",
+    },
+    {
+        "name": "Victoire Mukose (Design Engineer)",
+        "capacity_hrs": 40,
+        "assigned_hrs": 26,
+        "velocity_avg": 12,
+        "kudos_pts": 195,
         "first_pass_qc": "93%",
-        "badges": ["📚 Master Library Champion", "⚡ On-Time ERP BOM Hero"],
-        "highlight": "Standardized LS ELECTRIC Susol ACB SKU mapping across Oracle ERP Gate 1.",
+        "badges": ["📚 Master Library Champion", "🎯 Zero-Redline Peer QC"],
+        "highlight": "Assembled 4000A EUSERC utility metering & UL 891 submittals using Master Library blocks with zero utility exceptions.",
         "skills": {
             "LV/EUSERC (UL 891)": 4,
             "MV Metal-Clad (38kV)": 3,
             "Protective Relaying": 3,
-            "Kirk-Key Interlocks": 3,
+            "Mech / Enclosure Layout": 4,
             "Master CAD Library": 5,
         },
-        "growth_plan": "Own CAD-to-ERP BOM validation from external library blocks while shadowing Alex on ANSI C37.20.2 MV trip schematics.",
+        "growth_plan": "Own Master Symbol Library SKU validation and UL 891 / EUSERC submittals while co-leading Peer QC on MV feeder lineups.",
         "tool_need": "1-click symbol request ticket routed to external ECAD library team",
-    },
-    {
-        "name": "Taylor Brooks (Jr. Design Eng)",
-        "capacity_hrs": 40,
-        "assigned_hrs": 24,
-        "velocity_avg": 9,
-        "kudos_pts": 165,
-        "first_pass_qc": "91%",
-        "badges": ["🎯 Zero-Redline Peer QC", "💡 Fast Learner"],
-        "highlight": "Completed 4000A EUSERC utility CT compartment layout using Master Library blocks with zero utility exceptions.",
-        "skills": {
-            "LV/EUSERC (UL 891)": 4,
-            "MV Metal-Clad (38kV)": 2,
-            "Protective Relaying": 2,
-            "Kirk-Key Interlocks": 2,
-            "Master CAD Library": 4,
-        },
-        "growth_plan": "Assemble EUSERC & UL 891 switchboards using standardized Master Library blocks; complete busbar clearance bootcamp.",
-        "tool_need": "Locked read-only Master Library path + 12-point Peer QC schematic checklist",
     },
 ]
 
@@ -1087,27 +1087,27 @@ DEFAULT_KUDOS_FEED = [
     {
         "time": "2 hrs ago",
         "from": "Wes Johnson (Eng. Manager)",
-        "to": "Alex Rivera (Sr. Design Eng)",
+        "to": "Ahmed Amin (Design Eng — LV/MV Power Systems)",
         "badge": "🎯 Zero-Redline Peer QC",
-        "message": "Cleanest 15kV Main-Tie-Main busbar clearance & Kirk interlock package this quarter—zero shop-floor RFIs.",
+        "message": "Cleanest 15kV Main-Tie-Main protection & Kirk interlock package this quarter—zero shop-floor RFIs.",
         "pts": 50,
         "coo_approved": True,
     },
     {
         "time": "Yesterday",
-        "from": "Alex Rivera (Sr. Design Eng)",
-        "to": "Jordan Vance (Design Eng II)",
-        "badge": "📚 Master Library Champion",
-        "message": "Pre-batched all LS ELECTRIC Susol ACB symbols and verified Oracle SKUs before Purchasing's cutoff.",
+        "from": "Ahmed Amin (Design Eng — LV/MV Power Systems)",
+        "to": "Ignacio Paz Biolley (Mechanical Eng & Technologist)",
+        "badge": "🛠️ Enclosure & Busbar Pro",
+        "message": "Turned around the NEMA 3R gasket & louver DXF package ahead of schedule so Enoch fab stayed on track.",
         "pts": 25,
         "coo_approved": False,
     },
     {
         "time": "2 days ago",
-        "from": "Jordan Vance (Design Eng II)",
-        "to": "Taylor Brooks (Jr. Design Eng)",
-        "badge": "⚡ On-Time ERP BOM Hero",
-        "message": "Nailed the 4000A EUSERC utility metering section on the first pass—saved 3 hours of Peer QC rework.",
+        "from": "Ignacio Paz Biolley (Mechanical Eng & Technologist)",
+        "to": "Victoire Mukose (Design Engineer)",
+        "badge": "📚 Master Library Champion",
+        "message": "Nailed the 4000A EUSERC utility metering section using Master Library blocks on the first pass.",
         "pts": 25,
         "coo_approved": False,
     },
@@ -1121,7 +1121,7 @@ DEFAULT_BACKLOG_ITEMS = [
         "business_value": 98,
         "story_points": 8,
         "est_hours": 24,
-        "owner": "Alex Rivera (Sr. Design Eng)",
+        "owner": "Ahmed Amin (Design Eng — LV/MV Power Systems)",
         "stage": "3. Submittal & 3-Line Engineering",
         "erp_synced": True,
         "library_compliant": True,
@@ -1141,15 +1141,15 @@ DEFAULT_BACKLOG_ITEMS = [
         "business_value": 85,
         "story_points": 5,
         "est_hours": 16,
-        "owner": "Jordan Vance (Design Eng II)",
+        "owner": "Ignacio Paz Biolley (Mechanical Eng & Technologist)",
         "stage": "2. Long-Lead BOM Release (ERP)",
         "erp_synced": False,
         "library_compliant": True,
         "blocker": "Waiting on customer EOR confirmation on generator PLC Modbus register map",
         "smart": {
-            "S": "Release long-lead ACB breakers, SEL relays, and NEMA 3R enclosure steel BOM to Oracle ERP.",
+            "S": "Release NEMA 3R enclosure steel BOM, sheet-metal cutouts, and long-lead Susol ACB hardware to Oracle ERP.",
             "M": "All 3 daily tasks completed with verified vendor SKUs and 0 manual BOM re-typing.",
-            "A": "5 pts (3 daily tasks) paired with 2-hr senior review.",
+            "A": "5 pts (3 daily tasks) paired with electrical relay check.",
             "R": "Prevents fabrication stall in Enoch Bay 2 next month.",
             "T": "Wednesday 4:00 PM",
         },
@@ -1161,7 +1161,7 @@ DEFAULT_BACKLOG_ITEMS = [
         "business_value": 74,
         "story_points": 3,
         "est_hours": 10,
-        "owner": "Taylor Brooks (Jr. Design Eng)",
+        "owner": "Victoire Mukose (Design Engineer)",
         "stage": "3. Submittal & 3-Line Engineering",
         "erp_synced": True,
         "library_compliant": True,
@@ -1181,7 +1181,7 @@ DEFAULT_BACKLOG_ITEMS = [
         "business_value": 92,
         "story_points": 8,
         "est_hours": 26,
-        "owner": "Alex Rivera (Sr. Design Eng)",
+        "owner": "Ahmed Amin (Design Eng — LV/MV Power Systems)",
         "stage": "1. Contract & Spec Intake",
         "erp_synced": False,
         "library_compliant": False,
@@ -1200,7 +1200,7 @@ DEFAULT_DAILY_TASKS = [
     {
         "task_id": "T-101",
         "req_id": "MCM-2601",
-        "owner": "Alex Rivera (Sr. Design Eng)",
+        "owner": "Ahmed Amin (Design Eng — LV/MV Power Systems)",
         "task_type": "ERP BOM & SKU Export",
         "title": "Export 15kV vacuum breaker & SEL relay long-lead BOM to Oracle ERP",
         "est_hrs": 4.0,
@@ -1229,7 +1229,7 @@ DEFAULT_DAILY_TASKS = [
     {
         "task_id": "T-102",
         "req_id": "MCM-2601",
-        "owner": "Alex Rivera (Sr. Design Eng)",
+        "owner": "Ahmed Amin (Design Eng — LV/MV Power Systems)",
         "task_type": "Mechanical Clearance & Layout",
         "title": "Verify busbar phase clearance & breaker cubicle footprint with Mechanical",
         "est_hrs": 4.0,
@@ -1238,7 +1238,7 @@ DEFAULT_DAILY_TASKS = [
         "status": DESIGNER_DAILY_LANES[2],
         "folder_path": r"\\MCM-Vault\Projects\2026\MCM-2601_Hyperscale_DC3\04_Mech_Layout",
         "file_name": "MCM-2601_Busbar_Clearance_RevB.pdf",
-        "working_note": "Confirmed 7.5-inch phase-to-phase air clearance at 95kV BIL with Mechanical Engineering.",
+        "working_note": "Confirmed 7.5-inch phase-to-phase air clearance at 95kV BIL with Ignacio.",
         "checkpoints": [
             {"label": "2D/3D Master Library footprints placed", "done": True},
             {"label": "95kV BIL busbar phase clearance checked", "done": True},
@@ -1258,7 +1258,7 @@ DEFAULT_DAILY_TASKS = [
     {
         "task_id": "T-103",
         "req_id": "MCM-2601",
-        "owner": "Alex Rivera (Sr. Design Eng)",
+        "owner": "Ahmed Amin (Design Eng — LV/MV Power Systems)",
         "task_type": "3-Line & Protection Schematics",
         "title": "Draft 3-line CT/PT protection schematics & 6-key Kirk interlock logic",
         "est_hrs": 6.0,
@@ -1287,7 +1287,7 @@ DEFAULT_DAILY_TASKS = [
     {
         "task_id": "T-104",
         "req_id": "MCM-2601",
-        "owner": "Alex Rivera (Sr. Design Eng)",
+        "owner": "Ahmed Amin (Design Eng — LV/MV Power Systems)",
         "task_type": "ERP BOM & SKU Export",
         "title": "Generate terminal block wire From/To schedule & final submittal packet",
         "est_hrs": 5.0,
@@ -1314,7 +1314,7 @@ DEFAULT_DAILY_TASKS = [
     {
         "task_id": "T-201",
         "req_id": "MCM-2602",
-        "owner": "Jordan Vance (Design Eng II)",
+        "owner": "Ignacio Paz Biolley (Mechanical Eng & Technologist)",
         "task_type": "ERP BOM & SKU Export",
         "title": "Verify LS ELECTRIC Susol ACB & NEMA 3R enclosure SKUs in Master Library",
         "est_hrs": 4.0,
@@ -1323,7 +1323,7 @@ DEFAULT_DAILY_TASKS = [
         "status": DESIGNER_DAILY_LANES[2],
         "folder_path": r"\\MCM-Vault\Projects\2026\MCM-2602_WaterPlant_480V\02_ERP_BOM",
         "file_name": "MCM-2602_Susol_ACB_BOM_RevA.xlsx",
-        "working_note": "Matched all 6 Susol 2500A drawout air circuit breakers to Oracle ERP item numbers.",
+        "working_note": "Matched all 6 Susol 2500A drawout air circuit breakers & N3R enclosure steel to Oracle ERP item numbers.",
         "checkpoints": [
             {"label": "LS ELECTRIC Susol ACB catalog codes verified", "done": True},
             {"label": "NEMA 3R walk-in enclosure steel BOM staged", "done": True},
@@ -1341,7 +1341,7 @@ DEFAULT_DAILY_TASKS = [
     {
         "task_id": "T-202",
         "req_id": "MCM-2602",
-        "owner": "Jordan Vance (Design Eng II)",
+        "owner": "Ignacio Paz Biolley (Mechanical Eng & Technologist)",
         "task_type": "Mechanical Clearance & Layout",
         "title": "Release NEMA 3R gasket & louver sheet-metal cutout drawings",
         "est_hrs": 5.0,
@@ -1368,9 +1368,9 @@ DEFAULT_DAILY_TASKS = [
     {
         "task_id": "T-203",
         "req_id": "MCM-2602",
-        "owner": "Jordan Vance (Design Eng II)",
+        "owner": "Ignacio Paz Biolley (Mechanical Eng & Technologist)",
         "task_type": "3-Line & Protection Schematics",
-        "title": "Complete generator paralleling PLC Modbus I/O schematic",
+        "title": "Coordinate generator paralleling PLC Modbus I/O & door instrument cutouts",
         "est_hrs": 6.0,
         "actual_hrs": 6.0,
         "next_arena": "Peer QC / Sr. Engineer",
@@ -1379,13 +1379,13 @@ DEFAULT_DAILY_TASKS = [
         "file_name": "MCM-2602_PLC_Modbus_IO_Rev0.dwg",
         "working_note": "Waiting on customer EOR confirmation on generator Modbus register map.",
         "checkpoints": [
-            {"label": "PLC digital I/O & breaker status points wired", "done": False},
+            {"label": "Door HMI & relay cutout dimensions verified", "done": False},
             {"label": "Generator Modbus RS-485 register table attached", "done": False},
         ],
         "sample_artifact": {
-            "doc_type": "Generator Paralleling PLC & Modbus I/O Schematic",
+            "doc_type": "Generator Paralleling PLC & Door Cutout Layout",
             "revision": "Rev 0 (Awaiting EOR Register Map)",
-            "summary": "PLC control rack wiring and generator load-share communication map.",
+            "summary": "PLC control rack wiring and front-door HMI/relay cutout alignment.",
             "rows": [
                 {"Sheet": "E-301", "Title": "Paralleling PLC Digital Inputs/Outputs (Breaker 52a/52b)", "Status": "⏳ Queued"},
                 {"Sheet": "E-302", "Title": "Modbus TCP/RTU Register Map to Cat/Cummins Gensets", "Status": "🚨 Blocked (EOR)"},
@@ -1395,7 +1395,7 @@ DEFAULT_DAILY_TASKS = [
     {
         "task_id": "T-301",
         "req_id": "MCM-2603",
-        "owner": "Taylor Brooks (Jr. Design Eng)",
+        "owner": "Victoire Mukose (Design Engineer)",
         "task_type": "3-Line & Protection Schematics",
         "title": "Place 4000A EUSERC utility CT compartment & metering blocks from Master Library",
         "est_hrs": 3.0,
@@ -1422,7 +1422,7 @@ DEFAULT_DAILY_TASKS = [
     {
         "task_id": "T-302",
         "req_id": "MCM-2603",
-        "owner": "Taylor Brooks (Jr. Design Eng)",
+        "owner": "Victoire Mukose (Design Engineer)",
         "task_type": "Mechanical Clearance & Layout",
         "title": "Draft front elevation & copper busbar phase detail",
         "est_hrs": 4.0,
@@ -1450,7 +1450,7 @@ DEFAULT_DAILY_TASKS = [
     {
         "task_id": "T-303",
         "req_id": "MCM-2603",
-        "owner": "Taylor Brooks (Jr. Design Eng)",
+        "owner": "Victoire Mukose (Design Engineer)",
         "task_type": "Peer QC & Interlock Verification",
         "title": "Run 12-point UL 891 self-check & package customer approval drawing",
         "est_hrs": 3.0,
@@ -1477,7 +1477,7 @@ DEFAULT_DAILY_TASKS = [
     {
         "task_id": "T-401",
         "req_id": "MCM-2604",
-        "owner": "Alex Rivera (Sr. Design Eng)",
+        "owner": "Ahmed Amin (Design Eng — LV/MV Power Systems)",
         "task_type": "Spec Intake & Symbol Triage",
         "title": "Audit 38kV relay spec & batch missing symbols to external library team",
         "est_hrs": 4.0,
@@ -1504,7 +1504,7 @@ DEFAULT_DAILY_TASKS = [
     {
         "task_id": "T-402",
         "req_id": "MCM-2604",
-        "owner": "Alex Rivera (Sr. Design Eng)",
+        "owner": "Ahmed Amin (Design Eng — LV/MV Power Systems)",
         "task_type": "Mechanical Clearance & Layout",
         "title": "Lock sheltered-aisle PDC skid footprint & shipping split locations",
         "est_hrs": 5.0,
@@ -1513,7 +1513,7 @@ DEFAULT_DAILY_TASKS = [
         "status": DESIGNER_DAILY_LANES[0],
         "folder_path": r"\\MCM-Vault\Projects\2026\MCM-2604_Microgrid_38kV\04_Mech_Layout",
         "file_name": "MCM-2604_PDC_Skid_Layout_Rev0.dwg",
-        "working_note": "Coordinating 42-ft sheltered-aisle PDC structural base and highway shipping splits.",
+        "working_note": "Coordinating 42-ft sheltered-aisle PDC structural base and highway shipping splits with Ignacio.",
         "checkpoints": [
             {"label": "PDC aisle width & breaker withdrawal clearance verified", "done": False},
             {"label": "Structural I-beam shipping split joints locked", "done": False},
@@ -1538,26 +1538,26 @@ DEFAULT_SPRINT_HISTORY = [
 ]
 
 DEFAULT_HISTORICAL_TASK_LOGS = [
-    {"sprint": "Sprint 12", "task_type": "ERP BOM & SKU Export", "engineer": "Jordan Vance", "est_hrs": 4.0, "actual_hrs": 5.6},
-    {"sprint": "Sprint 13", "task_type": "ERP BOM & SKU Export", "engineer": "Taylor Brooks", "est_hrs": 4.0, "actual_hrs": 5.4},
-    {"sprint": "Sprint 12", "task_type": "3-Line & Protection Schematics", "engineer": "Alex Rivera", "est_hrs": 6.0, "actual_hrs": 5.8},
-    {"sprint": "Sprint 13", "task_type": "3-Line & Protection Schematics", "engineer": "Jordan Vance", "est_hrs": 6.0, "actual_hrs": 6.7},
-    {"sprint": "Sprint 12", "task_type": "Mechanical Clearance & Layout", "engineer": "Taylor Brooks", "est_hrs": 4.0, "actual_hrs": 4.2},
-    {"sprint": "Sprint 13", "task_type": "Peer QC & Interlock Verification", "engineer": "Alex Rivera", "est_hrs": 3.0, "actual_hrs": 2.8},
-    {"sprint": "Sprint 13", "task_type": "Spec Intake & Symbol Triage", "engineer": "Jordan Vance", "est_hrs": 3.5, "actual_hrs": 3.4},
+    {"sprint": "Sprint 12", "task_type": "ERP BOM & SKU Export", "engineer": "Ignacio Paz Biolley", "est_hrs": 4.0, "actual_hrs": 5.6},
+    {"sprint": "Sprint 13", "task_type": "ERP BOM & SKU Export", "engineer": "Victoire Mukose", "est_hrs": 4.0, "actual_hrs": 5.4},
+    {"sprint": "Sprint 12", "task_type": "3-Line & Protection Schematics", "engineer": "Ahmed Amin", "est_hrs": 6.0, "actual_hrs": 5.8},
+    {"sprint": "Sprint 13", "task_type": "3-Line & Protection Schematics", "engineer": "Victoire Mukose", "est_hrs": 6.0, "actual_hrs": 6.7},
+    {"sprint": "Sprint 12", "task_type": "Mechanical Clearance & Layout", "engineer": "Ignacio Paz Biolley", "est_hrs": 4.0, "actual_hrs": 3.8},
+    {"sprint": "Sprint 13", "task_type": "Peer QC & Interlock Verification", "engineer": "Ahmed Amin", "est_hrs": 3.0, "actual_hrs": 2.8},
+    {"sprint": "Sprint 13", "task_type": "Spec Intake & Symbol Triage", "engineer": "Victoire Mukose", "est_hrs": 3.5, "actual_hrs": 3.4},
 ]
 
 DEFAULT_FRICTION_LOGS = [
     {
         "date": "Today",
-        "engineer": "Jordan Vance",
+        "engineer": "Ignacio Paz Biolley",
         "category": "External Symbol Library SLA",
         "issue": "Request LS ELECTRIC Susol 1600A ACB auxiliary contact schematic & 2D footprint block (Target SLA: 48 hrs)",
         "status": "Dispatched to External Library Team",
     },
     {
         "date": "Yesterday",
-        "engineer": "Taylor Brooks",
+        "engineer": "Victoire Mukose",
         "category": "Sales Handoff",
         "issue": "Missing utility short-circuit available fault current (kAIC) on incoming quote packet",
         "status": "Sales Gate Added",
@@ -1581,7 +1581,7 @@ def init_or_reset_demo_state(reset_to_hub: bool = False):
         st.query_params["view"] = "hub"
 
 if "base_app_url" not in st.session_state:
-    st.session_state.base_app_url = "https://mcm-scrum-demo.streamlit.app"
+    st.session_state.base_app_url = "https://mcm-engineering-scrum.streamlit.app"
 
 if "backlog_items" not in st.session_state or "kudos_feed" not in st.session_state:
     init_or_reset_demo_state(reset_to_hub=False)
@@ -1663,7 +1663,7 @@ if selected_key == "hub":
         purpose="Connects MCM's external symbol library workflow, Design Engineering daily tasks, zero-surveillance file visibility, AI decision analytics, and people-first recognition.",
         steps=[
             ("Step 1 — Scan", "Point a phone camera at the Master QR Code on the left (or any Role QR Code on the right) to launch that perspective on mobile."),
-            ("Step 2 — Test Recognition & Workflows", "Complete tasks, send peer kudos, or endorse COO Spot Awards in any view to see how the system celebrates engineering craftsmanship."),
+            ("Step 2 — Test Recognition & Workflows", "Complete tasks, send peer kudos, or endorse COO Spot Awards across Ahmed, Ignacio, and Victoire to see how the system celebrates engineering craftsmanship."),
             ("Step 3 — Reset Anytime", "Click 'Reset Demo to Default State' in the left sidebar to restore all baseline projects, tasks, and recognition points."),
         ],
     )
@@ -1717,7 +1717,7 @@ elif selected_key == "coo":
         title="Executive Throughput, People Recognition & ERP Bridge (COO View)",
         purpose="Connects operational throughput with people-first recognition—allowing executive leadership to spot great craftsmanship, approve spot awards, and track AI telemetry.",
         steps=[
-            ("Step 1 — People & Spot Awards", "Use Tab 1 to see engineer Impact Points, earned craftsmanship badges, and endorse peer shoutouts with a +50 pt COO Spot Bonus."),
+            ("Step 1 — People & Spot Awards", "Use Tab 1 to see Impact Points and badges for Ahmed, Ignacio, and Victoire, and endorse peer shoutouts with a +50 pt COO Spot Bonus."),
             ("Step 2 — Live Workbench & ERP Staging", "Use Tabs 2 & 3 to inspect active CAD/BOM files without micromanagement and test validated eBOM-to-ERP staging."),
             ("Step 3 — AI Telemetry & Arena Board", "Use Tabs 4 & 5 to click the ❓ guides on Velocity & Business Value, read AI's combined recommendation, and inspect the 6-stage MCM Arena board."),
         ],
@@ -1838,7 +1838,7 @@ elif selected_key == "manager":
         title="Engineering Manager Command Center (Workbench Pulse, Recognition & AI Stats)",
         purpose="Balances clear operational visibility with active recognition—so engineers know their craftsmanship, peer help, and clean handoffs are noticed and rewarded.",
         steps=[
-            ("Step 1 — Workbench Pulse & MCM Arena Board", "Use Tab 1 to monitor active files, checkpoints, and the 6-stage MCM Arena board across all designers."),
+            ("Step 1 — Workbench Pulse & MCM Arena Board", "Use Tab 1 to monitor active files, checkpoints, and the 6-stage MCM Arena board across Ahmed, Ignacio, and Victoire."),
             ("Step 2 — Recognize & Reward Great Work", "Use Tab 2 to award Impact Points, badges, and reward tiers for zero-redline Peer QC, on-time BOMs, and peer mentoring."),
             ("Step 3 — AI Telemetry, Assignments & Coaching", "Use Tabs 3–7 to click the ❓ guides on Velocity & Business Value, review AI's combined recommendations, assign Business Value, and manage the external library SLA."),
         ],
@@ -1895,8 +1895,9 @@ elif selected_key == "manager":
 
         st.info(
             "**Smart Fit Recommendation:**\n"
-            "- **Highest Velocity (Tight Deadline):** *Alex Rivera* (5/5 MV Metal-Clad & Interlocks, 8 hrs open capacity)\n"
-            "- **Best Library-to-ERP Automation Fit:** *Jordan Vance* (5/5 Master CAD Library & automated BOM export)"
+            "- **LV/MV Power Systems & Relaying:** *Ahmed Amin* (5/5 LV/MV Power Systems & Protective Relaying)\n"
+            "- **Enclosure, Busbar & Sheet-Metal Layout:** *Ignacio Paz Biolley* (5/5 Mech / Enclosure Layout)\n"
+            "- **Master CAD Library & UL 891 / EUSERC:** *Victoire Mukose* (5/5 Master CAD Library)"
         )
 
         if st.button("💾 Update Sprint Priority & Assignment", type="primary"):
@@ -2042,8 +2043,8 @@ elif selected_key == "engineer":
         title="Design Engineer Daily Workspace (Daily Tasks, File Visibility & Recognition)",
         purpose="Makes daily engineering progress effortless to share while automatically crediting Impact Points, craftsmanship badges, and peer shoutouts for great work.",
         steps=[
-            ("Step 1 — Check In & See Your Recognition Card", "Tap your name below to see your Impact Points, earned badges, reward tier progress, and active Requirement Cards."),
-            ("Step 2 — Pull Daily Task, Update File/Checkpoints & Earn Points", "Pull a task into 'Today's Focus', update your working file or sub-checkpoints, and click '✅ Done → Pass' to earn +25 Impact Points automatically."),
+            ("Step 1 — Check In & See Your Recognition Card", "Tap your name below (Ahmed, Ignacio, or Victoire) to see your Impact Points, earned badges, reward tier progress, and active Requirement Cards."),
+            ("Step 2 — Pull Daily Task, Update File/Checkpoints & Earn Points", "Pull a task into 'Today's Focus', update your working file or sub-checkpoints, and click '✅ Done (+25 Pts)' to earn Impact Points automatically."),
             ("Step 3 — Send a Peer Shoutout", "Scroll down anytime to recognize a teammate who helped unblock a drawing, symbol, or Peer QC check."),
         ],
     )
@@ -2378,7 +2379,7 @@ elif selected_key == "cross_team":
     with c2:
         st.markdown("#### 2. Mechanical & Sheet-Metal Sync")
         st.caption("Eliminates busbar & breaker clearance collisions:")
-        st.info("• **MCM-2601:** Copper busbar phase clearance & Master Library breaker footprints verified with Mechanical.\n• **MCM-2602:** N3R gasket & louver cutout drawing linked.")
+        st.info("• **MCM-2601:** Copper busbar phase clearance & Master Library breaker footprints verified with Ahmed & Ignacio.\n• **MCM-2602:** N3R gasket & louver cutout drawing linked.")
     with c3:
         st.markdown("#### 3. Shop-Floor & Quality Loop")
         st.caption("Tracks field/fabrication RFIs back to Peer QC:")
@@ -2395,7 +2396,7 @@ elif selected_key == "cross_team":
 elif selected_key == "rollout_90":
     render_view_guide(
         title="First 90-Day 'No-Shock' Implementation Roadmap",
-        purpose="Builds trust with the design engineering team first—fixing daily friction, recognizing craftsmanship, and introducing sprint metrics without disrupting Enoch deliveries.",
+        purpose="Builds trust with Ahmed, Ignacio, Victoire, and the broader design engineering team first—fixing daily friction, recognizing craftsmanship, and introducing sprint metrics without disrupting Enoch deliveries.",
         steps=[
             ("Days 1–30", "Centralize symbol requests to the external library team, lock a shared library path, and launch peer kudos & zero-surveillance file links."),
             ("Days 31–60", "Launch 10-minute QR standups, daily task pull-boards, automated library-to-ERP Gate 1 BOM exports, and Peer QC checklists."),
@@ -2431,7 +2432,7 @@ elif selected_key == "rollout_90":
         st.markdown("### Days 61–90: Velocity, Pairing & Spot Awards")
         st.markdown("""
         * **Predictable Sprint Velocity:** Give Byron, Sales, and Production reliable engineering capacity forecasts for the new Enoch plant.
-        * **Skill-Matrix Cross-Training:** Pair senior and junior engineers on targeted sub-assemblies to eliminate single points of failure.
+        * **Skill-Matrix Cross-Training:** Pair Ahmed, Ignacio, and Victoire across electrical and mechanical sub-assemblies to eliminate single points of failure.
         * **AI Telemetry & Quarterly Craftsmanship Awards:** Use sprint velocity, first-pass QC, and cycle-time stats to guide hiring/automation and award quarterly COO spot bonuses.
         """)
         st.markdown("</div>", unsafe_allow_html=True)
