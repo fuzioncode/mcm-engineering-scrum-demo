@@ -117,7 +117,7 @@ st.markdown("""
         color: #0f172a !important;
     }
 
-    /* AI Advisor Card (Theme-Proof) */
+    /* AI Advisor & Synthesis Cards (Theme-Proof) */
     .ai-insight-box {
         background-color: #f0f9ff !important;
         color: #0f172a !important;
@@ -126,6 +126,7 @@ st.markdown("""
         border-radius: 10px;
         padding: 1rem 1.2rem;
         margin-top: 0.6rem;
+        margin-bottom: 0.85rem;
     }
     .ai-insight-box h4, .ai-insight-box p, .ai-insight-box li, .ai-insight-box span {
         color: #0f172a !important;
@@ -513,10 +514,6 @@ def generate_ai_decision_response(question: str) -> str:
         """
 
 def render_recognition_and_rewards_panel(role_mode: str, current_sender: str):
-    """
-    People-First Recognition & Reward System shared across COO, Manager, and Design Engineer views.
-    Celebrates quality craftsmanship, peer help, and reliability—proving people are the core of MCM.
-    """
     st.markdown("""
     <div class="kudos-banner">
         <h4>🏆 People-First Recognition & Craftsmanship Rewards</h4>
@@ -528,7 +525,6 @@ def render_recognition_and_rewards_panel(role_mode: str, current_sender: str):
     </div>
     """, unsafe_allow_html=True)
 
-    # 1. Engineer Impact & Badge Cards
     eng_cols = st.columns(len(st.session_state.engineers), gap="medium")
     for idx, eng in enumerate(st.session_state.engineers):
         pts = eng.get("kudos_pts", 0)
@@ -905,7 +901,7 @@ def render_visual_arena_board(board_key: str, filter_owner: str = "All Designers
 
 def render_telemetry_and_ai_panel(panel_key: str):
     st.markdown("#### 📈 Multi-Sprint Velocity, Business Value & Task-Type Cycle Times")
-    st.caption("Tracks story points completed, business value delivered, and estimated vs. actual hours by task category over time so leadership can spot automation, training, and hiring signals.")
+    st.caption("Click the **❓** icon next to either chart below to see what the numbers mean for the COO and Engineering Manager, followed by AI's live synthesis of both metrics.")
 
     live_done_tasks = [t for t in st.session_state.daily_tasks if t["status"] == DESIGNER_DAILY_LANES[2]]
     sprint14_pts = 24 + (len(live_done_tasks) * 3)
@@ -918,19 +914,85 @@ def render_telemetry_and_ai_panel(panel_key: str):
 
     c_chart1, c_chart2 = st.columns(2, gap="large")
     with c_chart1:
-        st.markdown("**1. Sprint Velocity (Story Points Completed Over Time)**")
+        h1_col, p1_col = st.columns([5, 1])
+        h1_col.markdown("**1. Sprint Velocity (Story Points Completed Over Time)**")
+        with p1_col.popover("❓"):
+            st.markdown("### 1. What Sprint Velocity Tells Us")
+            st.markdown(
+                "**Measures:** Sustainable engineering execution capacity—how much switchgear complexity "
+                "(3-line schematics, relay coordination, Kirk interlocks, and BOM releases) the team reliably finishes each sprint."
+            )
+            st.markdown(
+                "**🏢 What it tells Byron (COO):**\n"
+                "* **Delivery & Shop-Floor Forecasting:** How many switchgear lineups Engineering can realistically release to Enoch fabrication over the next 4–8 weeks.\n"
+                "* **Hiring Justification:** Objective proof to add a Design Engineer when order intake stays above rolling capacity for 2–3 sprints.\n"
+                "* **Tool & Vendor ROI:** Confirms whether the external symbol library and automation tools actually boost output."
+            )
+            st.markdown(
+                "**🧭 What it tells Wes (Manager):**\n"
+                "* **Burnout Protection:** Prevents loading 50 points onto a 38-point team so Peer QC quality stays high.\n"
+                "* **Early Bottleneck Alert:** A sudden dip flags missing customer specs or slow vendor symbol turnarounds before deadlines slip."
+            )
         st.bar_chart(df_sprints.set_index("sprint")[["planned_points", "completed_points"]], height=230)
+
     with c_chart2:
-        st.markdown("**2. Business Value Delivered per Sprint**")
+        h2_col, p2_col = st.columns([5, 1])
+        h2_col.markdown("**2. Business Value Delivered per Sprint**")
+        with p2_col.popover("❓"):
+            st.markdown("### 2. What Business Value Delivered Tells Us")
+            st.markdown(
+                "**Measures:** The strategic, financial, and schedule impact of completed engineering work—weighted by "
+                "profit margin, liquidated-damages deadlines, key customer priority, and long-lead procurement acceleration."
+            )
+            st.markdown(
+                "**🏢 What it tells Byron (COO):**\n"
+                "* **Margin & Penalty Protection:** Ensures high-stakes orders (like a 15kV hyperscale lineup with daily liquidated damages) finish ahead of low-urgency panels.\n"
+                "* **Cash-Flow & Long-Lead Speed:** Tracks how fast Engineering releases long-lead breakers/relays into Oracle ERP so Purchasing locks vendor slots early."
+            )
+            st.markdown(
+                "**🧭 What it tells Wes (Manager):**\n"
+                "* **Objective Prioritization:** Gives a clear, non-political rule for what enters the sprint first when Sales and Production both ask for priority.\n"
+                "* **Senior vs. Junior Focus:** Keeps senior engineers focused on high-value complex jobs while pairing mid/junior engineers on standard builds."
+            )
         st.line_chart(df_sprints.set_index("sprint")[["business_value_delivered"]], height=230)
 
-    st.markdown("**3. Task-Type Cycle Time Tracker (Estimated vs. Actual Hours — Live Updated as Designers Complete Tasks)**")
+    # Live AI Combined Synthesis of Chart 1 (Velocity) + Chart 2 (Business Value)
+    first_pts = hist_records[0]["completed_points"]
+    last_pts = hist_records[-1]["completed_points"]
+    planned_last = hist_records[-1]["planned_points"]
+    completion_pct = int(round((last_pts / max(planned_last, 1)) * 100))
+    vel_growth = int(round(((last_pts - first_pts) / max(first_pts, 1)) * 100))
+
+    first_bv = hist_records[0]["business_value_delivered"]
+    last_bv = hist_records[-1]["business_value_delivered"]
+    bv_growth = int(round(((last_bv - first_bv) / max(first_bv, 1)) * 100))
+    bv_per_pt = round(last_bv / max(last_pts, 1), 1)
+
     timing_df = build_task_timing_df()
+    top_overrun = timing_df.iloc[0]
+
+    st.markdown(f"""
+    <div class="ai-insight-box">
+        <h4>🤖 AI Executive Synthesis: What Combined Velocity (#1) & Business Value (#2) Recommend</h4>
+        <p style="margin-bottom:0.45rem;">
+            <strong>Live Signal:</strong> Sprint Velocity climbed <strong>+{vel_growth}%</strong> ({first_pts} → <strong>{last_pts} pts</strong>, hitting <strong>{completion_pct}%</strong> of Sprint 14 plan)
+            while Business Value Delivered rose <strong>+{bv_growth}%</strong> ({first_bv} → <strong>{last_bv} BV</strong>, averaging <strong>{bv_per_pt} BV per story point</strong>).
+            Because Business Value is growing faster than raw story points, the team is not just working faster—they are prioritizing MCM's highest-margin, deadline-critical switchgear lineups first.
+        </p>
+        <ul style="margin:0;">
+            <li><strong>1. Prioritization & Alignment (Keep Doing):</strong> Maintain current Business Value weighting—high-value hyperscale and utility orders (<code>MCM-2601</code>, <code>MCM-2604</code>) are capturing top engineering capacity without starving standard EUSERC builds.</li>
+            <li><strong>2. Automation Action (Unlock +15% More Velocity):</strong> To push Sprint 15 velocity past <strong>42+ pts</strong> without adding overtime, automate <strong>{top_overrun['task_type']}</strong> (currently running <strong>+{top_overrun['Variance_%']}%</strong> over estimate) using Master Symbol Library → Oracle ERP auto-export.</li>
+            <li><strong>3. Hiring & Capacity Trigger:</strong> Current velocity supports existing Enoch commitments cleanly; trigger a new <strong>Design Engineer I/II</strong> requisition once sustained demand exceeds <strong>44 pts/sprint</strong> for two consecutive sprints.</li>
+        </ul>
+    </div>
+    """, unsafe_allow_html=True)
+
+    st.markdown("**3. Task-Type Cycle Time Tracker (Estimated vs. Actual Hours — Live Updated as Designers Complete Tasks)**")
     st.dataframe(timing_df, use_container_width=True, hide_index=True)
 
     st.divider()
-    st.markdown("#### 🤖 AI Engineering Operations Advisor (Ask Questions About Sprint & Task Stats)")
-    st.caption("Ask questions against your live velocity, task overrun, and capacity telemetry to guide hiring, training, and automation investments:")
+    st.markdown("#### 💬 Ask the AI Engineering Operations Advisor a Specific Question")
+    st.caption("Click a preset question or type your own question against the live Velocity, Business Value, and Cycle-Time telemetry:")
 
     q_cols = st.columns(4)
     if q_cols[0].button("👥 Should we hire more designers?", key=f"{panel_key}_q_hire", use_container_width=True):
@@ -1657,7 +1719,7 @@ elif selected_key == "coo":
         steps=[
             ("Step 1 — People & Spot Awards", "Use Tab 1 to see engineer Impact Points, earned craftsmanship badges, and endorse peer shoutouts with a +50 pt COO Spot Bonus."),
             ("Step 2 — Live Workbench & ERP Staging", "Use Tabs 2 & 3 to inspect active CAD/BOM files without micromanagement and test validated eBOM-to-ERP staging."),
-            ("Step 3 — AI Telemetry & Arena Board", "Use Tabs 4 & 5 to ask AI questions about hiring/automation and inspect the 6-stage MCM Arena board."),
+            ("Step 3 — AI Telemetry & Arena Board", "Use Tabs 4 & 5 to click the ❓ guides on Velocity & Business Value, read AI's combined recommendation, and inspect the 6-stage MCM Arena board."),
         ],
     )
 
@@ -1778,7 +1840,7 @@ elif selected_key == "manager":
         steps=[
             ("Step 1 — Workbench Pulse & MCM Arena Board", "Use Tab 1 to monitor active files, checkpoints, and the 6-stage MCM Arena board across all designers."),
             ("Step 2 — Recognize & Reward Great Work", "Use Tab 2 to award Impact Points, badges, and reward tiers for zero-redline Peer QC, on-time BOMs, and peer mentoring."),
-            ("Step 3 — AI Telemetry, Assignments & Coaching", "Use Tabs 3–7 to analyze cycle-time stats, assign Business Value, add daily tasks, and manage the external library SLA."),
+            ("Step 3 — AI Telemetry, Assignments & Coaching", "Use Tabs 3–7 to click the ❓ guides on Velocity & Business Value, review AI's combined recommendations, assign Business Value, and manage the external library SLA."),
         ],
     )
 
@@ -2007,7 +2069,6 @@ elif selected_key == "engineer":
         st.caption("Standup QR (`?view=engineer`)")
         st.image(make_qr_bytes(f"{st.session_state.base_app_url.rstrip('/')}/?view=engineer"), width=105)
 
-    # Personal Recognition & Reward Banner for the Logged-In Designer
     my_pts = eng_profile.get("kudos_pts", 0)
     next_goal = 250 if my_pts < 250 else 500
     reward_name = "4 Hours Paid Flex / Early-Friday PTO" if my_pts < 250 else "$250 Quarterly Craftsmanship Spot Bonus"
