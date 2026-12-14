@@ -76,6 +76,23 @@ st.markdown("""
         letter-spacing: 0.03em;
     }
 
+    /* AI Advisor Card (Theme-Proof) */
+    .ai-insight-box {
+        background-color: #f0f9ff !important;
+        color: #0f172a !important;
+        border: 1px solid #7dd3fc !important;
+        border-left: 6px solid #0284c7 !important;
+        border-radius: 10px;
+        padding: 1rem 1.2rem;
+        margin-top: 0.6rem;
+    }
+    .ai-insight-box h4, .ai-insight-box p, .ai-insight-box li, .ai-insight-box span {
+        color: #0f172a !important;
+    }
+    .ai-insight-box strong {
+        color: #0369a1 !important;
+    }
+
     /* Theme-Proof Light Cards */
     .role-card {
         background-color: #f8fafc !important;
@@ -244,7 +261,7 @@ st.markdown("""
 """, unsafe_allow_html=True)
 
 # ---------------------------------------------------------
-# MCM-TAILORED STAGES & DAILY TASK LANES
+# MCM-TAILORED STAGES, TASK CATEGORIES & DAILY LANES
 # ---------------------------------------------------------
 MCM_ARENA_STAGES = [
     "1. Contract & Spec Intake",
@@ -261,8 +278,16 @@ DESIGNER_DAILY_LANES = [
     "Done & Passed to Next MCM Team",
 ]
 
+TASK_CATEGORIES = [
+    "3-Line & Protection Schematics",
+    "ERP BOM & SKU Export",
+    "Mechanical Clearance & Layout",
+    "Peer QC & Interlock Verification",
+    "Spec Intake & Symbol Triage",
+]
+
 # ---------------------------------------------------------
-# HELPER FUNCTIONS: QR, GUIDES, VIDEO & KANBAN BOARDS
+# HELPER FUNCTIONS: QR, GUIDES, VIDEO, TELEMETRY & AI ADVISOR
 # ---------------------------------------------------------
 def make_qr_bytes(target_url: str) -> bytes:
     qr = qrcode.QRCode(
@@ -307,11 +332,90 @@ def get_req_task_stats(req_id: str) -> tuple[int, int]:
     done = sum(1 for t in tasks if t["status"] == DESIGNER_DAILY_LANES[2])
     return done, len(tasks)
 
+def build_task_timing_df() -> pd.DataFrame:
+    """Combines historical completed task telemetry with current sprint completed tasks."""
+    rows = copy.deepcopy(st.session_state.historical_task_logs)
+    for t in st.session_state.daily_tasks:
+        if t["status"] == DESIGNER_DAILY_LANES[2]:
+            rows.append({
+                "sprint": "Sprint 14 (Current)",
+                "task_type": t["task_type"],
+                "engineer": t["owner"].split(" (")[0],
+                "est_hrs": float(t["est_hrs"]),
+                "actual_hrs": float(t.get("actual_hrs", t["est_hrs"])),
+            })
+    df = pd.DataFrame(rows)
+    grouped = (
+        df.groupby("task_type", as_index=False)
+        .agg(
+            Completed_Tasks=("actual_hrs", "count"),
+            Avg_Est_Hrs=("est_hrs", "mean"),
+            Avg_Actual_Hrs=("actual_hrs", "mean"),
+            Total_Actual_Hrs=("actual_hrs", "sum"),
+        )
+    )
+    grouped["Avg_Est_Hrs"] = grouped["Avg_Est_Hrs"].round(1)
+    grouped["Avg_Actual_Hrs"] = grouped["Avg_Actual_Hrs"].round(1)
+    grouped["Variance_%"] = (((grouped["Avg_Actual_Hrs"] - grouped["Avg_Est_Hrs"]) / grouped["Avg_Est_Hrs"]) * 100).round(0).astype(int)
+    grouped["Decision_Signal"] = grouped["Variance_%"].apply(
+        lambda v: "🤖 High Automation Candidate" if v >= 20 else ("📚 Targeted Training / Template" if v >= 8 else "✅ On Target")
+    )
+    return grouped.sort_values(by="Variance_%", ascending=False)
+
+def generate_ai_decision_response(question: str) -> str:
+    """Analyzes live sprint stats, velocity, and task-type cycle times to generate actionable leadership advice."""
+    q = question.lower()
+    timing_df = build_task_timing_df()
+    top_overrun = timing_df.iloc[0]
+    hist_df = pd.DataFrame(st.session_state.sprint_history)
+    latest_vel = hist_df.iloc[-1]["completed_points"]
+    first_vel = hist_df.iloc[0]["completed_points"]
+    vel_gain = int(round(((latest_vel - first_vel) / max(first_vel, 1)) * 100))
+
+    total_cap = sum(e["capacity_hrs"] for e in st.session_state.engineers)
+    total_assigned = sum(e["assigned_hrs"] for e in st.session_state.engineers)
+    util_pct = int(round((total_assigned / max(total_cap, 1)) * 100))
+
+    if "hire" in q or "headcount" in q or "capacity" in q or "people" in q:
+        return f"""
+        <h4>👥 Hiring & Capacity Recommendation (Based on Live Telemetry)</h4>
+        <p><strong>Current Team Utilization:</strong> <strong>{util_pct}%</strong> ({total_assigned} of {total_cap} weekly engineering hours allocated) with sprint velocity up <strong>+{vel_gain}%</strong> ({first_vel} → {latest_vel} pts/sprint) since integrating the external symbol library workflow.</p>
+        <ul>
+            <li><strong>Immediate Action (Next 30 Days):</strong> Hold off on a reactive hire while automating <strong>{top_overrun['task_type']}</strong> (currently running <strong>+{top_overrun['Variance_%']}%</strong> over estimate), which frees roughly 10–12 hrs/week of existing team capacity.</li>
+            <li><strong>Hiring Trigger Threshold:</strong> Once Enoch production volume pushes team utilization above <strong>88% for two consecutive sprints</strong> after automation, add a <strong>Design Engineer I/II</strong> focused on UL 891 / EUSERC packages so Alex Rivera stays dedicated to 15kV/38kV medium-voltage lineups.</li>
+        </ul>
+        """
+    elif "automat" in q or "script" in q or "process" in q or "python" in q:
+        est_annual_saved = int(round(top_overrun["Total_Actual_Hrs"] * 10 * 0.65))
+        return f"""
+        <h4>🤖 Process Automation Recommendation (Highest ROI Target)</h4>
+        <p><strong>Top Bottleneck Detected:</strong> <strong>{top_overrun['task_type']}</strong> is averaging <strong>{top_overrun['Avg_Actual_Hrs']} hrs</strong> vs. <strong>{top_overrun['Avg_Est_Hrs']} hrs</strong> estimated (<strong>+{top_overrun['Variance_%']}% overrun</strong>).</p>
+        <ul>
+            <li><strong>Recommended Automation:</strong> Build a Python / AutoCAD Electrical attribute-extraction script that pulls verified SKUs directly from the Master Symbol Library and validates them against Oracle ERP item numbers before Gate 1 release.</li>
+            <li><strong>Projected Impact:</strong> Cuts manual BOM & wire-schedule prep by ~65%, recovering roughly <strong>~{est_annual_saved}+ engineering hours/year</strong> and reducing SKU mismatches on the Enoch shop floor.</li>
+        </ul>
+        """
+    elif "train" in q or "coach" in q or "skill" in q:
+        return f"""
+        <h4>📈 Targeted Training & Cross-Training Recommendation</h4>
+        <p><strong>Telemetry Insight:</strong> Junior and mid-level designers complete standard UL 891 / EUSERC layouts on schedule, while cycle times stretch when jobs require <strong>38kV protective relay coordination</strong> or <strong>multi-key Kirk interlock logic</strong>.</p>
+        <ul>
+            <li><strong>Pairing Plan:</strong> Pair <strong>Jordan Vance</strong> (5/5 Master CAD Library) with <strong>Alex Rivera</strong> (5/5 MV Metal-Clad) on Sprint 15's 38kV PDC lineup (<code>MCM-2604</code>) to build bench depth on medium-voltage jobs.</li>
+            <li><strong>Standardized Checklist:</strong> Roll out a 14-point Peer QC schematic & busbar clearance checklist for <strong>Taylor Brooks</strong> to push first-pass QC accuracy above 95%.</li>
+        </ul>
+        """
+    else:
+        return f"""
+        <h4>📊 Executive Sprint & Cycle-Time Summary</h4>
+        <p>Across the last 4 sprints, team velocity improved <strong>+{vel_gain}%</strong> ({first_vel} → {latest_vel} story points) while Business Value delivered climbed from <strong>210 to 337</strong>.</p>
+        <ul>
+            <li><strong>Hiring Signal:</strong> Team is at <strong>{util_pct}%</strong> capacity—healthy, with room to absorb Q1 growth once repetitive BOM tasks are automated.</li>
+            <li><strong>Automation Priority:</strong> Target <strong>{top_overrun['task_type']}</strong> (<strong>+{top_overrun['Variance_%']}%</strong> time variance) for automated Master Library → Oracle ERP export.</li>
+            <li><strong>External Symbol Library ROI:</strong> Pre-sprint symbol batching has cut schematic drafting delays by ~25% and kept senior engineers focused on high-margin hyperscale & utility lineups.</li>
+        </ul>
+        """
+
 def render_visual_arena_board(board_key: str, filter_owner: str = "All Designers"):
-    """
-    Renders the 6-column MCM Cross-Department Arena Kanban Board (used by COO, Manager, and Cross-Team views)
-    with both an interactive HTML5 drag-and-drop canvas and synchronized 1-click stage movement cards.
-    """
     items = st.session_state.backlog_items
     if filter_owner != "All Designers":
         visible_items = [i for i in items if i["owner"] == filter_owner]
@@ -358,10 +462,7 @@ def render_visual_arena_board(board_key: str, filter_owner: str = "All Designers
                 border: 2px dashed transparent;
                 transition: all 0.15s ease;
             }}
-            .col.drag-over {{
-                background: #dbeafe;
-                border-color: #2563eb;
-            }}
+            .col.drag-over {{ background: #dbeafe; border-color: #2563eb; }}
             .col-head {{
                 background: #0f172a;
                 color: #ffffff;
@@ -567,8 +668,56 @@ def render_visual_arena_board(board_key: str, filter_owner: str = "All Designers
                     </div>
                     """, unsafe_allow_html=True)
 
+def render_telemetry_and_ai_panel(panel_key: str):
+    """Shared Sprint Velocity, Task-Type Timing & AI Decision Advisor panel for COO & Manager."""
+    st.markdown("#### 📈 Multi-Sprint Velocity, Business Value & Task-Type Cycle Times")
+    st.caption("Tracks story points completed, business value delivered, and estimated vs. actual hours by task category over time so leadership can spot automation, training, and hiring signals.")
+
+    live_done_tasks = [t for t in st.session_state.daily_tasks if t["status"] == DESIGNER_DAILY_LANES[2]]
+    sprint14_pts = 24 + (len(live_done_tasks) * 3)
+    sprint14_bv = 265 + (len(live_done_tasks) * 18)
+
+    hist_records = copy.deepcopy(st.session_state.sprint_history)
+    hist_records[-1]["completed_points"] = sprint14_pts
+    hist_records[-1]["business_value_delivered"] = sprint14_bv
+    df_sprints = pd.DataFrame(hist_records)
+
+    c_chart1, c_chart2 = st.columns(2, gap="large")
+    with c_chart1:
+        st.markdown("**1. Sprint Velocity (Story Points Completed Over Time)**")
+        st.bar_chart(df_sprints.set_index("sprint")[["planned_points", "completed_points"]], height=230)
+    with c_chart2:
+        st.markdown("**2. Business Value Delivered per Sprint**")
+        st.line_chart(df_sprints.set_index("sprint")[["business_value_delivered"]], height=230)
+
+    st.markdown("**3. Task-Type Cycle Time Tracker (Estimated vs. Actual Hours — Live Updated as Designers Complete Tasks)**")
+    timing_df = build_task_timing_df()
+    st.dataframe(timing_df, use_container_width=True, hide_index=True)
+
+    st.divider()
+    st.markdown("#### 🤖 AI Engineering Operations Advisor (Ask Questions About Sprint & Task Stats)")
+    st.caption("Ask questions against your live velocity, task overrun, and capacity telemetry to guide hiring, training, and automation investments:")
+
+    q_cols = st.columns(4)
+    if q_cols[0].button("👥 Should we hire more designers?", key=f"{panel_key}_q_hire", use_container_width=True):
+        st.session_state[f"{panel_key}_ai_q"] = "Should we hire more Design Engineers based on current velocity and capacity?"
+    if q_cols[1].button("🤖 What process should we automate?", key=f"{panel_key}_q_auto", use_container_width=True):
+        st.session_state[f"{panel_key}_ai_q"] = "Which task type is taking longest over estimate and should be automated first?"
+    if q_cols[2].button("📈 Where should we focus training?", key=f"{panel_key}_q_train", use_container_width=True):
+        st.session_state[f"{panel_key}_ai_q"] = "What training or skill pairing does the team need most?"
+    if q_cols[3].button("📚 Check External Library Impact", key=f"{panel_key}_q_lib", use_container_width=True):
+        st.session_state[f"{panel_key}_ai_q"] = "How is the external symbol library team impacting sprint velocity?"
+
+    default_q = st.session_state.get(
+        f"{panel_key}_ai_q",
+        "Which task type is taking longest over estimate and should be automated first?",
+    )
+    user_q = st.text_input("Ask a question about team velocity, task times, hiring, training, or automation:", value=default_q, key=f"{panel_key}_q_input")
+    if user_q.strip():
+        st.markdown(f'<div class="ai-insight-box">{generate_ai_decision_response(user_q)}</div>', unsafe_allow_html=True)
+
 # ---------------------------------------------------------
-# DEFAULT SEED DATA (PARENT REQUIREMENTS + DAILY TASKS)
+# DEFAULT SEED DATA (PARENT REQUIREMENTS + DAILY TASKS + TELEMETRY)
 # ---------------------------------------------------------
 DEFAULT_ERP_CONFIG = {
     "system": "Oracle ERP / NetSuite (MCM Standard)",
@@ -591,7 +740,7 @@ DEFAULT_ENGINEERS = [
             "Kirk-Key Interlocks": 5,
             "Master CAD Library": 4,
         },
-        "growth_plan": "Focus 100% on 15kV/38kV protection & interlock architecture while offloading custom symbol creation to the $50K/yr external library team.",
+        "growth_plan": "Focus 100% on 15kV/38kV protection & interlock architecture while offloading custom symbol creation to the external symbol library team.",
         "tool_need": "Dual 32\" 4K monitors + pre-sprint symbol check on incoming MV specs",
     },
     {
@@ -607,7 +756,7 @@ DEFAULT_ENGINEERS = [
             "Master CAD Library": 5,
         },
         "growth_plan": "Own CAD-to-ERP BOM validation from external library blocks while shadowing Alex on ANSI C37.20.2 MV trip schematics.",
-        "tool_need": "1-click symbol request ticket routed to external ECAD library vendor",
+        "tool_need": "1-click symbol request ticket routed to external ECAD library team",
     },
     {
         "name": "Taylor Brooks (Jr. Design Eng)",
@@ -710,13 +859,14 @@ DEFAULT_BACKLOG_ITEMS = [
 ]
 
 DEFAULT_DAILY_TASKS = [
-    # MCM-2601 Daily Tasks (Alex Rivera)
     {
         "task_id": "T-101",
         "req_id": "MCM-2601",
         "owner": "Alex Rivera (Sr. Design Eng)",
+        "task_type": "ERP BOM & SKU Export",
         "title": "Export 15kV vacuum breaker & SEL relay long-lead BOM to Oracle ERP",
-        "est_hrs": 4,
+        "est_hrs": 4.0,
+        "actual_hrs": 5.0,
         "next_arena": "Purchasing / Oracle ERP",
         "status": DESIGNER_DAILY_LANES[2],
     },
@@ -724,8 +874,10 @@ DEFAULT_DAILY_TASKS = [
         "task_id": "T-102",
         "req_id": "MCM-2601",
         "owner": "Alex Rivera (Sr. Design Eng)",
+        "task_type": "Mechanical Clearance & Layout",
         "title": "Verify busbar phase clearance & breaker cubicle footprint with Mechanical",
-        "est_hrs": 4,
+        "est_hrs": 4.0,
+        "actual_hrs": 4.0,
         "next_arena": "Mechanical / Sheet-Metal",
         "status": DESIGNER_DAILY_LANES[2],
     },
@@ -733,8 +885,10 @@ DEFAULT_DAILY_TASKS = [
         "task_id": "T-103",
         "req_id": "MCM-2601",
         "owner": "Alex Rivera (Sr. Design Eng)",
+        "task_type": "3-Line & Protection Schematics",
         "title": "Draft 3-line CT/PT protection schematics & 6-key Kirk interlock logic",
-        "est_hrs": 6,
+        "est_hrs": 6.0,
+        "actual_hrs": 6.0,
         "next_arena": "Peer QC / Sr. Engineer",
         "status": DESIGNER_DAILY_LANES[1],
     },
@@ -742,18 +896,21 @@ DEFAULT_DAILY_TASKS = [
         "task_id": "T-104",
         "req_id": "MCM-2601",
         "owner": "Alex Rivera (Sr. Design Eng)",
+        "task_type": "ERP BOM & SKU Export",
         "title": "Generate terminal block wire From/To schedule & final submittal packet",
-        "est_hrs": 5,
+        "est_hrs": 5.0,
+        "actual_hrs": 5.0,
         "next_arena": "Customer Submittal Desk",
         "status": DESIGNER_DAILY_LANES[0],
     },
-    # MCM-2602 Daily Tasks (Jordan Vance)
     {
         "task_id": "T-201",
         "req_id": "MCM-2602",
         "owner": "Jordan Vance (Design Eng II)",
+        "task_type": "ERP BOM & SKU Export",
         "title": "Verify LS ELECTRIC Susol ACB & NEMA 3R enclosure SKUs in Master Library",
-        "est_hrs": 4,
+        "est_hrs": 4.0,
+        "actual_hrs": 5.5,
         "next_arena": "Purchasing / Oracle ERP",
         "status": DESIGNER_DAILY_LANES[2],
     },
@@ -761,8 +918,10 @@ DEFAULT_DAILY_TASKS = [
         "task_id": "T-202",
         "req_id": "MCM-2602",
         "owner": "Jordan Vance (Design Eng II)",
+        "task_type": "Mechanical Clearance & Layout",
         "title": "Release NEMA 3R gasket & louver sheet-metal cutout drawings",
-        "est_hrs": 5,
+        "est_hrs": 5.0,
+        "actual_hrs": 5.0,
         "next_arena": "Mechanical / Sheet-Metal",
         "status": DESIGNER_DAILY_LANES[1],
     },
@@ -770,18 +929,21 @@ DEFAULT_DAILY_TASKS = [
         "task_id": "T-203",
         "req_id": "MCM-2602",
         "owner": "Jordan Vance (Design Eng II)",
+        "task_type": "3-Line & Protection Schematics",
         "title": "Complete generator paralleling PLC Modbus I/O schematic",
-        "est_hrs": 6,
+        "est_hrs": 6.0,
+        "actual_hrs": 6.0,
         "next_arena": "Peer QC / Sr. Engineer",
         "status": DESIGNER_DAILY_LANES[0],
     },
-    # MCM-2603 Daily Tasks (Taylor Brooks)
     {
         "task_id": "T-301",
         "req_id": "MCM-2603",
         "owner": "Taylor Brooks (Jr. Design Eng)",
+        "task_type": "3-Line & Protection Schematics",
         "title": "Place 4000A EUSERC utility CT compartment & metering blocks from Master Library",
-        "est_hrs": 3,
+        "est_hrs": 3.0,
+        "actual_hrs": 3.0,
         "next_arena": "Peer QC / Sr. Engineer",
         "status": DESIGNER_DAILY_LANES[2],
     },
@@ -789,8 +951,10 @@ DEFAULT_DAILY_TASKS = [
         "task_id": "T-302",
         "req_id": "MCM-2603",
         "owner": "Taylor Brooks (Jr. Design Eng)",
+        "task_type": "Mechanical Clearance & Layout",
         "title": "Draft front elevation & copper busbar phase detail",
-        "est_hrs": 4,
+        "est_hrs": 4.0,
+        "actual_hrs": 4.0,
         "next_arena": "Mechanical / Sheet-Metal",
         "status": DESIGNER_DAILY_LANES[1],
     },
@@ -798,39 +962,61 @@ DEFAULT_DAILY_TASKS = [
         "task_id": "T-303",
         "req_id": "MCM-2603",
         "owner": "Taylor Brooks (Jr. Design Eng)",
+        "task_type": "Peer QC & Interlock Verification",
         "title": "Run 12-point UL 891 self-check & package customer approval drawing",
-        "est_hrs": 3,
+        "est_hrs": 3.0,
+        "actual_hrs": 3.0,
         "next_arena": "Customer Submittal Desk",
         "status": DESIGNER_DAILY_LANES[0],
     },
-    # MCM-2604 Daily Tasks (Alex Rivera)
     {
         "task_id": "T-401",
         "req_id": "MCM-2604",
         "owner": "Alex Rivera (Sr. Design Eng)",
-        "title": "Audit 38kV relay spec & batch missing symbols to $50K/yr external vendor",
-        "est_hrs": 4,
-        "next_arena": "$50K/yr External Library Team",
+        "task_type": "Spec Intake & Symbol Triage",
+        "title": "Audit 38kV relay spec & batch missing symbols to external library team",
+        "est_hrs": 4.0,
+        "actual_hrs": 4.0,
+        "next_arena": "External Symbol Library Team",
         "status": DESIGNER_DAILY_LANES[0],
     },
     {
         "task_id": "T-402",
         "req_id": "MCM-2604",
         "owner": "Alex Rivera (Sr. Design Eng)",
+        "task_type": "Mechanical Clearance & Layout",
         "title": "Lock sheltered-aisle PDC skid footprint & shipping split locations",
-        "est_hrs": 5,
+        "est_hrs": 5.0,
+        "actual_hrs": 5.0,
         "next_arena": "Mechanical / Sheet-Metal",
         "status": DESIGNER_DAILY_LANES[0],
     },
+]
+
+DEFAULT_SPRINT_HISTORY = [
+    {"sprint": "Sprint 11 (Baseline)", "planned_points": 30, "completed_points": 26, "business_value_delivered": 210},
+    {"sprint": "Sprint 12 (Library Rollout)", "planned_points": 34, "completed_points": 32, "business_value_delivered": 268},
+    {"sprint": "Sprint 13 (ERP Gate 1)", "planned_points": 38, "completed_points": 37, "business_value_delivered": 318},
+    {"sprint": "Sprint 14 (Live Active)", "planned_points": 42, "completed_points": 36, "business_value_delivered": 337},
+]
+
+DEFAULT_HISTORICAL_TASK_LOGS = [
+    {"sprint": "Sprint 12", "task_type": "ERP BOM & SKU Export", "engineer": "Jordan Vance", "est_hrs": 4.0, "actual_hrs": 5.6},
+    {"sprint": "Sprint 13", "task_type": "ERP BOM & SKU Export", "engineer": "Taylor Brooks", "est_hrs": 4.0, "actual_hrs": 5.4},
+    {"sprint": "Sprint 12", "task_type": "3-Line & Protection Schematics", "engineer": "Alex Rivera", "est_hrs": 6.0, "actual_hrs": 5.8},
+    {"sprint": "Sprint 13", "task_type": "3-Line & Protection Schematics", "engineer": "Jordan Vance", "est_hrs": 6.0, "actual_hrs": 6.7},
+    {"sprint": "Sprint 12", "task_type": "Mechanical Clearance & Layout", "engineer": "Taylor Brooks", "est_hrs": 4.0, "actual_hrs": 4.2},
+    {"sprint": "Sprint 13", "task_type": "Peer QC & Interlock Verification", "engineer": "Alex Rivera", "est_hrs": 3.0, "actual_hrs": 2.8},
+    {"sprint": "Sprint 13", "task_type": "Spec Intake & Symbol Triage", "engineer": "Jordan Vance", "est_hrs": 3.5, "actual_hrs": 3.4},
 ]
 
 DEFAULT_FRICTION_LOGS = [
     {
         "date": "Today",
         "engineer": "Jordan Vance",
-        "category": "$50K/yr External Library SLA",
+        "category": "External Symbol Library SLA",
         "issue": "Request LS ELECTRIC Susol 1600A ACB auxiliary contact schematic & 2D footprint block (Target SLA: 48 hrs)",
-        "status": "Dispatched to External Vendor",
+        "status": "Dispatched to External Library Team",
     },
     {
         "date": "Yesterday",
@@ -846,6 +1032,8 @@ def init_or_reset_demo_state(reset_to_hub: bool = False):
     st.session_state.engineers = copy.deepcopy(DEFAULT_ENGINEERS)
     st.session_state.backlog_items = copy.deepcopy(DEFAULT_BACKLOG_ITEMS)
     st.session_state.daily_tasks = copy.deepcopy(DEFAULT_DAILY_TASKS)
+    st.session_state.sprint_history = copy.deepcopy(DEFAULT_SPRINT_HISTORY)
+    st.session_state.historical_task_logs = copy.deepcopy(DEFAULT_HISTORICAL_TASK_LOGS)
     st.session_state.friction_logs = copy.deepcopy(DEFAULT_FRICTION_LOGS)
     st.session_state.erp_sync_history = []
     st.session_state.selected_req_id = "MCM-2601"
@@ -856,7 +1044,7 @@ def init_or_reset_demo_state(reset_to_hub: bool = False):
 if "base_app_url" not in st.session_state:
     st.session_state.base_app_url = "https://mcm-scrum-demo.streamlit.app"
 
-if "backlog_items" not in st.session_state or "daily_tasks" not in st.session_state:
+if "backlog_items" not in st.session_state or "sprint_history" not in st.session_state:
     init_or_reset_demo_state(reset_to_hub=False)
 
 # ---------------------------------------------------------
@@ -865,7 +1053,7 @@ if "backlog_items" not in st.session_state or "daily_tasks" not in st.session_st
 VIEW_OPTIONS = {
     "hub": "📱 Presentation QR Hub (Start Here)",
     "coo": "🏢 Byron Black (COO / Executive & ERP Bridge)",
-    "manager": "🧭 Wes Johnson (Engineering Manager & Coaching)",
+    "manager": "🧭 Wes Johnson (Engineering Manager & AI Stats)",
     "engineer": "⚡ Design Engineer (Daily Tasks & Handoffs)",
     "cross_team": "🤝 Cross-Team MCM Sync (Sales, Mech & Fab)",
     "rollout_90": "🗓️ First 90-Day 'No-Shock' Rollout Plan",
@@ -928,11 +1116,11 @@ st.markdown(f"""
 if selected_key == "hub":
     render_view_guide(
         title="How to Navigate This Interactive Prototype",
-        purpose="Connects MCM's $50K/yr external symbol library team, Design Engineering daily tasks, and cross-department handoffs through role-specific QR workflows.",
+        purpose="Connects MCM's external symbol library workflow, Design Engineering daily tasks, live sprint telemetry, and AI decision analytics through role-specific QR workflows.",
         steps=[
             ("Step 1 — Scan", "Point a phone camera at the Master QR Code on the left (or any Role QR Code on the right) to launch that perspective on mobile."),
-            ("Step 2 — Test the 2-Tier Flow", "In the Design Engineer view, click a Requirement Card, pull a daily task into Today's Focus, complete it to pass to Purchasing/Mechanical/Peer QC, and release the finished lineup."),
-            ("Step 3 — Reset Anytime", "Click 'Reset Demo to Default State' in the left sidebar to restore all baseline projects, daily tasks, and metrics."),
+            ("Step 2 — Complete Tasks & Watch Telemetry Update", "In the Design Engineer view, complete a daily task (logging actual hours) and watch Velocity, Business Value, and AI Automation recommendations update live in the Manager and COO views."),
+            ("Step 3 — Reset Anytime", "Click 'Reset Demo to Default State' in the left sidebar to restore all baseline projects, tasks, and sprint stats."),
         ],
     )
 
@@ -946,16 +1134,16 @@ if selected_key == "hub":
         st.image(make_qr_bytes(hub_url), width=230)
         st.code(hub_url, language="text")
         st.markdown(
-            "**Live Sync:** Every role shares live state—completing daily tasks or releasing a requirement package in the Design Engineer view immediately updates the Executive and Manager boards."
+            "**Live Sync:** Every role shares live telemetry—completing daily tasks or logging hours in the Design Engineer view immediately updates the Sprint Velocity charts and AI Advisor."
         )
         st.markdown("</div>", unsafe_allow_html=True)
 
     with col_roles:
         r1, r2 = st.columns(2)
         role_cards = [
-            ("coo", "🏢 Byron Black (COO / Executive)", "Track $50K/yr External Library ROI & SLA, live MCM Arena pipeline status, and test validated eBOM-to-ERP staging."),
-            ("manager", "🧭 Wes Johnson (Eng. Manager)", "Visual MCM Arena board by designer, Business Value scoring, external symbol vendor SLA queue, and engineer coaching."),
-            ("engineer", "⚡ Design Engineer (Daily Tasks)", "Click a Requirement Card to view achievable daily tasks, pull one for today, complete & route to Purchasing/Mech/QC, and release finished lineups."),
+            ("coo", "🏢 Byron Black (COO / Executive)", "Track multi-sprint velocity, Business Value delivered, External Library SLA, ERP staging, and ask the AI Advisor hiring/automation questions."),
+            ("manager", "🧭 Wes Johnson (Eng. Manager)", "Visual MCM Arena board, task-type cycle times (est vs. actual hrs), AI Decision Advisor, external symbol SLA queue, and coaching."),
+            ("engineer", "⚡ Design Engineer (Daily Tasks)", "Click a Requirement Card, pull daily tasks, log actual hours on completion, and route deliverables to Purchasing/Mech/Peer QC."),
             ("cross_team", "🤝 Sales, Mech & Shop Floor", "Live cross-department handoff board showing Sales intake, Long-Lead BOMs, Peer QC, and Enoch Fabrication release."),
         ]
         for idx, (r_key, r_title, r_desc) in enumerate(role_cards):
@@ -982,12 +1170,12 @@ if selected_key == "hub":
 # =========================================================
 elif selected_key == "coo":
     render_view_guide(
-        title="Executive Throughput, $50K/Yr Library ROI & ERP Staging Bridge (COO View)",
-        purpose="Maximizes ROI on MCM's $50K/yr external symbol library retainer by tying vendor SLA tracking directly to pre-sprint triage and clean ERP BOM releases.",
+        title="Executive Throughput, Sprint Telemetry & AI Decision Bridge (COO View)",
+        purpose="Gives leadership longitudinal visibility into story points, business value, task-type cycle times, and AI-backed guidance on hiring, training, and automation.",
         steps=[
-            ("Step 1 — Review ROI & KPIs", "Check the executive strip for $50K/yr External Library ROI (eng hrs saved & 38-hr vendor SLA), ERP BOM readiness, and Peer QC pass rate."),
-            ("Step 2 — Test ERP Sync", "Select your target ERP, pick a switchgear lineup, and click 'Simulate ERP Staging Sync' to verify that external-library blocks pass cleanly into ERP."),
-            ("Step 3 — Inspect Live MCM Arena Pipeline", "Switch tabs to inspect Business Value rankings or view the live 6-stage MCM Arena board across all designers."),
+            ("Step 1 — Review Executive KPIs", "Check External Library Impact, ERP BOM readiness, Peer QC pass rate, and live sprint points."),
+            ("Step 2 — Explore Sprint Telemetry & AI Advisor", "Open Tab 2 to inspect multi-sprint velocity, estimated vs. actual hours per task type, and ask AI questions about hiring or automation."),
+            ("Step 3 — Test ERP Sync & Arena Board", "Use Tabs 1 & 3 to simulate validated eBOM-to-ERP staging and inspect the live 6-stage MCM Arena board."),
         ],
     )
 
@@ -998,22 +1186,23 @@ elif selected_key == "coo":
     total_pts = sum(i["story_points"] for i in st.session_state.backlog_items)
 
     m1, m2, m3, m4 = st.columns(4)
-    m1.metric("$50K/Yr Library ROI", "~1,150 Eng Hrs Saved", "38-Hr Avg Vendor SLA")
+    m1.metric("External Library Impact", "~1,150 Eng Hrs Saved", "38-Hr Avg Vendor SLA")
     m2.metric("ERP BOM Gate Synced", f"{synced_count} / {len(st.session_state.backlog_items)}", "Auto-Extracted from Library")
     m3.metric("First-Pass Peer QC Rate", "91%", "-38% Shop-Floor RFIs")
     m4.metric("Active Sprint Scope", f"{total_pts} pts", f"{open_blockers} Blocker(s) Escalated")
 
     st.divider()
-    tab_erp, tab_bv, tab_board = st.tabs([
+    tab_erp, tab_stats, tab_bv, tab_board = st.tabs([
         "🔌 1. Live ERP Bridge & Library Gate",
-        "📊 2. Business Value vs. Engineering Effort",
-        "🗂️ 3. Live Visual MCM Arena Pipeline",
+        "🤖 2. Sprint Telemetry & AI Advisor",
+        "📊 3. Business Value Alignment",
+        "🗂️ 4. Live Visual MCM Arena Board",
     ])
 
     with tab_erp:
         st.markdown("#### External Symbol Library → ERP Staging Handshake")
         st.write(
-            "Ensures every component built by MCM's $50K/yr external library team carries a verified ERP SKU and footprint "
+            "Ensures every component built by MCM's external symbol library team carries a verified ERP SKU and footprint "
             "before entering schematic drafting—preventing duplicate vendor requests and manual BOM re-typing."
         )
         c_cfg, c_sim = st.columns([1, 1.3], gap="large")
@@ -1073,7 +1262,7 @@ elif selected_key == "coo":
                 "mcm_arena_stage": job_obj["stage"],
                 "daily_tasks_completed": f"{done_t}/{total_t}",
                 "master_symbol_library_verified": job_obj.get("library_compliant", True),
-                "external_library_retainer_sla": "ACTIVE_48HR_TURNAROUND",
+                "external_library_sla": "ACTIVE_48HR_TURNAROUND",
                 "bom_extraction_source": "ECAD_Master_Library_AutoBOM",
                 "long_lead_bom_released": job_obj["erp_synced"],
                 "standards_gate": ["UL_891", "ANSI_C37_20_2", "NEC_408"],
@@ -1082,6 +1271,9 @@ elif selected_key == "coo":
             }
             st.markdown("**Structured ERP / BI Payload Preview (JSON):**")
             st.json(payload)
+
+    with tab_stats:
+        render_telemetry_and_ai_panel(panel_key="coo_stats")
 
     with tab_bv:
         st.markdown("#### Prioritizing Engineering Capacity by Business Value")
@@ -1105,27 +1297,28 @@ elif selected_key == "coo":
         render_visual_arena_board(board_key="coo_board")
 
 # =========================================================
-# VIEW 3: WES JOHNSON (ENGINEERING MANAGER & COACHING)
+# VIEW 3: WES JOHNSON (ENGINEERING MANAGER & AI STATS)
 # =========================================================
 elif selected_key == "manager":
     render_view_guide(
-        title="Engineering Manager Command Center (MCM Arena Board, Library SLA & Coaching)",
-        purpose="Gives at-a-glance visibility into what every design engineer is working on across all 6 MCM Arenas while governing the $50K/yr external symbol team.",
+        title="Engineering Manager Command Center (Arena Board, AI Telemetry & Coaching)",
+        purpose="Tracks real-time sprint velocity, business value, and task-type cycle times so you can make data-backed decisions on training, hiring, and CAD/ERP automation.",
         steps=[
-            ("Step 1 — Visual MCM Arena Board", "Use Tab 1 to see every switchgear requirement across MCM stages, filter by designer, drag cards between arenas, or advance stages in 1 click."),
-            ("Step 2 — Assign Value & Break Out Daily Tasks", "Use Tabs 2 & 3 to score Business Value, assign engineers, or add new switchgear deliverables with daily tasks."),
-            ("Step 3 — Govern Library SLA & Coach", "Use Tabs 4 & 5 to review the Competency Heatmap and triage $50K/yr external symbol vendor requests."),
+            ("Step 1 — Visual MCM Arena Board", "Use Tab 1 to monitor what every designer is working on across all 6 MCM Arenas and move cards in 1 click."),
+            ("Step 2 — Sprint Stats & AI Decision Advisor", "Use Tab 2 to inspect multi-sprint velocity, estimated vs. actual task times, and ask AI questions on hiring, training, or automation."),
+            ("Step 3 — Assign Value, Add Tasks & Coach", "Use Tabs 3–6 to score Business Value, break out daily tasks, coach engineer skills, and manage the external symbol library queue."),
         ],
     )
 
     render_video_guide("🎬 Watch Quick Video Guide: Engineering Manager Daily & Sprint Workflow", "manager_walkthrough.mp4")
 
-    t_board, t_assign, t_new, t_skills, t_tools = st.tabs([
+    t_board, t_stats, t_assign, t_new, t_skills, t_tools = st.tabs([
         "🗂️ 1. Visual MCM Arena Board",
-        "🎯 2. Assign Value & Engineer Fit",
-        "➕ 3. Add Requirement & Daily Tasks",
-        "📈 4. Competency Matrix & Coaching",
-        "🛠️ 5. $50K/Yr Library SLA & Friction",
+        "🤖 2. Sprint Stats & AI Advisor",
+        "🎯 3. Assign Value & Fit",
+        "➕ 4. Add Requirement & Tasks",
+        "📈 5. Competency & Coaching",
+        "🛠️ 6. External Library SLA",
     ])
 
     with t_board:
@@ -1140,6 +1333,9 @@ elif selected_key == "manager":
             st.write("")
             st.caption("Each card shows the assigned designer, completed daily tasks count, Story Points, Business Value, and live Blocker status.")
         render_visual_arena_board(board_key="mgr_board", filter_owner=designer_filter)
+
+    with t_stats:
+        render_telemetry_and_ai_panel(panel_key="mgr_stats")
 
     with t_assign:
         st.markdown("#### Assign Priority, Business Value & Best-Fit Engineer")
@@ -1167,7 +1363,6 @@ elif selected_key == "manager":
             st.session_state.backlog_items[chosen_idx]["business_value"] = new_bv
             st.session_state.backlog_items[chosen_idx]["story_points"] = new_pts
             st.session_state.backlog_items[chosen_idx]["owner"] = new_owner
-            # Reassign uncompleted daily tasks to the new owner
             for t in st.session_state.daily_tasks:
                 if t["req_id"] == item["id"] and t["status"] != DESIGNER_DAILY_LANES[2]:
                     t["owner"] = new_owner
@@ -1185,8 +1380,12 @@ elif selected_key == "manager":
             n_bv = nc3.slider("Business Value", 10, 100, 88)
             n_pts = nc4.selectbox("Story Points", [1, 2, 3, 5, 8, 13], index=3)
             n_owner = nc5.selectbox("Assign Engineer", [e["name"] for e in st.session_state.engineers])
-            n_task1 = st.text_input("Daily Task 1 (Ready to Pull)", value="Export long-lead 2000A drawout breaker BOM to Oracle ERP")
-            n_task2 = st.text_input("Daily Task 2 (Ready to Pull)", value="Draft 1-line & 3-line protection schematics using Master Library")
+            tc1, tc2 = st.columns([2, 1])
+            n_task1 = tc1.text_input("Daily Task 1 (Ready to Pull)", value="Export long-lead 2000A drawout breaker BOM to Oracle ERP")
+            n_type1 = tc2.selectbox("Task 1 Category", TASK_CATEGORIES, index=1)
+            tc3, tc4 = st.columns([2, 1])
+            n_task2 = tc3.text_input("Daily Task 2 (Ready to Pull)", value="Draft 1-line & 3-line protection schematics using Master Library")
+            n_type2 = tc4.selectbox("Task 2 Category", TASK_CATEGORIES, index=0)
             submitted = st.form_submit_button("➕ Add Requirement & Daily Tasks", type="primary")
             if submitted and n_title.strip():
                 clean_id = n_id.strip()
@@ -1215,8 +1414,10 @@ elif selected_key == "manager":
                         "task_id": f"T-{len(st.session_state.daily_tasks) + 501}",
                         "req_id": clean_id,
                         "owner": n_owner,
+                        "task_type": n_type1,
                         "title": n_task1.strip(),
-                        "est_hrs": 4,
+                        "est_hrs": 4.0,
+                        "actual_hrs": 4.0,
                         "next_arena": "Purchasing / Oracle ERP",
                         "status": DESIGNER_DAILY_LANES[0],
                     })
@@ -1225,8 +1426,10 @@ elif selected_key == "manager":
                         "task_id": f"T-{len(st.session_state.daily_tasks) + 502}",
                         "req_id": clean_id,
                         "owner": n_owner,
+                        "task_type": n_type2,
                         "title": n_task2.strip(),
-                        "est_hrs": 5,
+                        "est_hrs": 5.0,
+                        "actual_hrs": 5.0,
                         "next_arena": "Peer QC / Sr. Engineer",
                         "status": DESIGNER_DAILY_LANES[0],
                     })
@@ -1257,8 +1460,8 @@ elif selected_key == "manager":
                     st.session_state.demo_dirty = True
 
     with t_tools:
-        st.markdown("#### $50K/Yr External Library SLA Queue & Engineer Tool Requests")
-        st.caption("All symbol requests are deduplicated and paired with ERP SKUs before dispatching to the external library vendor.")
+        st.markdown("#### External Symbol Library SLA Queue & Engineer Tool Requests")
+        st.caption("All symbol requests are deduplicated and paired with ERP SKUs before dispatching to the external library team.")
         st.dataframe(pd.DataFrame(st.session_state.friction_logs), use_container_width=True, hide_index=True)
 
 # =========================================================
@@ -1267,17 +1470,16 @@ elif selected_key == "manager":
 elif selected_key == "engineer":
     render_view_guide(
         title="Design Engineer Daily Workspace (Requirement Cards → Achievable Daily Tasks)",
-        purpose="Focuses each designer on bite-sized daily tasks rather than company-wide stages—showing exactly what to pull next, what to finish today, and which MCM department receives each completed deliverable.",
+        purpose="Focuses each designer on bite-sized daily tasks, automatically logs estimated vs. actual task cycle times for sprint analytics, and routes completed deliverables to the next MCM department.",
         steps=[
-            ("Step 1 — Tap Your Name & Select a Requirement Card", "Pick your name below, then click any active Product Owner / Switchgear Requirement Card to load its achievable daily tasks."),
-            ("Step 2 — Pull a Daily Task into 'Today's Focus'", "Grab a single-day task from 'Available Daily Tasks' when you have capacity—when you finish it, move it to 'Done & Passed to Next MCM Team' to route it to Purchasing, Mechanical, or Peer QC."),
+            ("Step 1 — Tap Your Name & Select a Requirement Card", "Pick your name below, then click any active Switchgear Requirement Card to load its achievable daily tasks."),
+            ("Step 2 — Pull a Daily Task, Log Actual Time & Pass to Next Team", "Pull a task into 'Today's Focus', enter actual hours spent when finished, and click '✅ Done → Pass' to route it to Purchasing, Mechanical, or Peer QC."),
             ("Step 3 — Release Finished Requirement to Next MCM Arena", "Once all daily tasks on a Requirement Card are Done, click 'Release Package to Next MCM Arena' to hand off the full lineup."),
         ],
     )
 
     render_video_guide("🎬 Watch Quick Video Guide: How to Use the Design Engineer View", "engineer_walkthrough.mp4")
 
-    # Top Bar: Designer Login + QR
     c_login, c_qr = st.columns([2.4, 0.8])
     with c_login:
         active_eng = st.selectbox(
@@ -1298,9 +1500,7 @@ elif selected_key == "engineer":
 
     st.divider()
 
-    # ---------------------------------------------------------
     # TIER 1: PRODUCT OWNER / SWITCHGEAR REQUIREMENT CARDS
-    # ---------------------------------------------------------
     st.markdown("#### Step 1B — Select an Active Switchgear Requirement Card (Product Owner Deliverable)")
     st.caption("Click a Requirement Card below to inspect its SMART goal and work on its broken-down daily tasks:")
 
@@ -1343,7 +1543,6 @@ elif selected_key == "engineer":
         </div>
         """, unsafe_allow_html=True)
 
-    # Unlock Next-Arena Handoff if all daily tasks are completed!
     if total_cnt > 0 and done_cnt == total_cnt:
         curr_stage_i = MCM_ARENA_STAGES.index(active_req["stage"])
         if curr_stage_i < len(MCM_ARENA_STAGES) - 1:
@@ -1359,183 +1558,11 @@ elif selected_key == "engineer":
 
     st.divider()
 
-    # ---------------------------------------------------------
     # TIER 2: 3-COLUMN DAILY ACHIEVABLE TASK BOARD
-    # ---------------------------------------------------------
-    st.markdown(f"#### Step 2 — Achievable Daily Tasks for `{active_req['id']}` (Pull → Focus Today → Pass to Next MCM Team)")
+    st.markdown(f"#### Step 2 — Achievable Daily Tasks for `{active_req['id']}` (Pull → Focus Today → Log Hours & Pass to Next Team)")
 
     req_tasks = [t for t in st.session_state.daily_tasks if t["req_id"] == active_req["id"]]
 
-    # Visual HTML5 Drag-and-Drop Sandbox for the 3 Daily Lanes
-    with st.expander("🖱️ Interactive Drag-and-Drop Daily Task Sandbox (Drag Tasks Across Today's Lanes)", expanded=True):
-        st.caption("Drag a daily task from 'Available Daily Tasks' into 'Today's Focus', then into 'Done & Passed to Next MCM Team'—or use the 1-click buttons right below to commit progress.")
-        tasks_json = json.dumps([
-            {
-                "id": t["task_id"],
-                "title": t["title"],
-                "hrs": t["est_hrs"],
-                "next_arena": t["next_arena"],
-                "status": t["status"],
-            }
-            for t in req_tasks
-        ])
-        lanes_json = json.dumps(DESIGNER_DAILY_LANES)
-
-        daily_dnd_html = f"""
-        <!DOCTYPE html>
-        <html>
-        <head>
-        <style>
-            * {{ box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }}
-            body {{ margin: 0; padding: 6px; background: #f1f5f9; }}
-            .board {{
-                display: grid;
-                grid-template-columns: repeat(3, minmax(230px, 1fr));
-                gap: 12px;
-            }}
-            .col {{
-                background: #e2e8f0;
-                border-radius: 10px;
-                padding: 10px;
-                min-height: 235px;
-                border: 2px dashed transparent;
-                transition: all 0.15s ease;
-            }}
-            .col.drag-over {{ background: #dbeafe; border-color: #2563eb; }}
-            .col-head {{
-                background: #0f172a;
-                color: #ffffff;
-                font-size: 12px;
-                font-weight: 700;
-                padding: 8px 10px;
-                border-radius: 7px;
-                margin-bottom: 9px;
-                border-top: 3px solid #38bdf8;
-                display: flex;
-                justify-content: space-between;
-                align-items: center;
-            }}
-            .count-pill {{
-                background: #1e3a8a;
-                color: #93c5fd;
-                padding: 1px 7px;
-                border-radius: 999px;
-                font-size: 11px;
-            }}
-            .card {{
-                background: #ffffff;
-                color: #0f172a;
-                border: 1px solid #cbd5e1;
-                border-left: 5px solid #2563eb;
-                border-radius: 8px;
-                padding: 10px;
-                margin-bottom: 8px;
-                cursor: grab;
-                box-shadow: 0 2px 4px rgba(15,23,42,0.08);
-            }}
-            .card.focus {{ border-left-color: #d97706; background: #fffbeb; }}
-            .card.done {{ border-left-color: #16a34a; background: #f0fdf4; }}
-            .card:hover {{ transform: translateY(-2px); box-shadow: 0 5px 12px rgba(15,23,42,0.14); }}
-            .t-id {{ font-size: 10.5px; font-weight: 800; color: #1d4ed8; }}
-            .t-title {{ font-size: 12.5px; font-weight: 700; color: #0f172a; margin: 4px 0 6px 0; line-height: 1.35; }}
-            .handoff {{
-                display: inline-block;
-                background: #fef3c7;
-                color: #92400e;
-                border: 1px solid #fcd34d;
-                font-size: 10.5px;
-                font-weight: 700;
-                padding: 2px 7px;
-                border-radius: 6px;
-            }}
-            .card.done .handoff {{
-                background: #dcfce7;
-                color: #166534;
-                border-color: #86efac;
-            }}
-            .toast {{
-                position: fixed;
-                bottom: 10px;
-                right: 12px;
-                background: #0f172a;
-                color: #ffffff;
-                padding: 6px 12px;
-                border-radius: 8px;
-                font-size: 11.5px;
-                font-weight: 600;
-                border-left: 4px solid #38bdf8;
-                display: none;
-            }}
-        </style>
-        </head>
-        <body>
-        <div class="board" id="board"></div>
-        <div class="toast" id="toast"></div>
-        <script>
-            const lanes = {lanes_json};
-            let tasks = {tasks_json};
-
-            function showToast(msg) {{
-                const t = document.getElementById("toast");
-                t.textContent = msg;
-                t.style.display = "block";
-                clearTimeout(window._tTimer);
-                window._tTimer = setTimeout(() => {{ t.style.display = "none"; }}, 2600);
-            }}
-
-            function render() {{
-                const board = document.getElementById("board");
-                board.innerHTML = "";
-                lanes.forEach((lane, lIdx) => {{
-                    const laneTasks = tasks.filter(t => t.status === lane);
-                    const col = document.createElement("div");
-                    col.className = "col";
-
-                    col.addEventListener("dragover", e => {{ e.preventDefault(); col.classList.add("drag-over"); }});
-                    col.addEventListener("dragleave", () => col.classList.remove("drag-over"));
-                    col.addEventListener("drop", e => {{
-                        e.preventDefault();
-                        col.classList.remove("drag-over");
-                        const tId = e.dataTransfer.getData("text/plain");
-                        const target = tasks.find(t => t.id === tId);
-                        if (target && target.status !== lane) {{
-                            target.status = lane;
-                            render();
-                            showToast(target.id + " → " + lane);
-                        }}
-                    }});
-
-                    const head = document.createElement("div");
-                    head.className = "col-head";
-                    head.innerHTML = `<span>${{lane}}</span><span class="count-pill">${{laneTasks.length}}</span>`;
-                    col.appendChild(head);
-
-                    laneTasks.forEach(t => {{
-                        const card = document.createElement("div");
-                        let extraCls = lIdx === 1 ? " focus" : (lIdx === 2 ? " done" : "");
-                        card.className = "card" + extraCls;
-                        card.draggable = true;
-                        card.addEventListener("dragstart", e => e.dataTransfer.setData("text/plain", t.id));
-                        const prefix = lIdx === 2 ? "✅ Passed → " : "Next Team → ";
-                        card.innerHTML = `
-                            <div class="t-id">${{t.id}} • ~${{t.hrs}} hrs</div>
-                            <div class="t-title">${{t.title}}</div>
-                            <div class="handoff">${{prefix}}${{t.next_arena}}</div>
-                        `;
-                        col.appendChild(card);
-                    }});
-
-                    board.appendChild(col);
-                }});
-            }}
-            render();
-        </script>
-        </body>
-        </html>
-        """
-        components.html(daily_dnd_html, height=275, scrolling=True)
-
-    # Synchronized 3-Column Action Lanes
     lane_cols = st.columns(3, gap="medium")
     for l_idx, lane_name in enumerate(DESIGNER_DAILY_LANES):
         lane_tasks = [t for t in req_tasks if t["status"] == lane_name]
@@ -1551,9 +1578,14 @@ elif selected_key == "engineer":
                 c_cls = "kanban-card kanban-card-focus" if l_idx == 1 else ("kanban-card kanban-card-done" if l_idx == 2 else "kanban-card")
                 h_cls = "handoff-chip handoff-chip-done" if l_idx == 2 else "handoff-chip"
                 h_prefix = "✅ Passed → " if l_idx == 2 else "Next MCM Team → "
+                time_label = (
+                    f"Est: {task['est_hrs']}h | Actual: {task.get('actual_hrs', task['est_hrs'])}h"
+                    if l_idx == 2
+                    else f"Est: ~{task['est_hrs']} hrs"
+                )
                 st.markdown(f"""
                 <div class="{c_cls}">
-                    <div class="kanban-card-meta"><strong>{task['task_id']}</strong> • Est: ~{task['est_hrs']} hrs</div>
+                    <div class="kanban-card-meta"><strong>{task['task_id']}</strong> • {task['task_type']}<br>{time_label}</div>
                     <div class="kanban-card-title">{task['title']}</div>
                     <div class="{h_cls}">{h_prefix}{task['next_arena']}</div>
                 </div>
@@ -1566,15 +1598,24 @@ elif selected_key == "engineer":
                         st.toast(f"Pulled {task['task_id']} into Today's Focus!")
                         st.rerun()
                 elif l_idx == 1:
+                    logged_hrs = st.number_input(
+                        "Actual Hours Spent (feeds AI cycle-time stats):",
+                        min_value=0.5,
+                        max_value=24.0,
+                        value=float(task.get("actual_hrs", task["est_hrs"])),
+                        step=0.5,
+                        key=f"hrs_{task['task_id']}",
+                    )
                     b_left, b_right = st.columns(2)
                     if b_left.button("◀ Back", key=f"unpull_{task['task_id']}", use_container_width=True):
                         st.session_state.daily_tasks[real_t_idx]["status"] = DESIGNER_DAILY_LANES[0]
                         st.session_state.demo_dirty = True
                         st.rerun()
-                    if b_right.button(f"✅ Done → Pass", key=f"done_{task['task_id']}", use_container_width=True, type="primary"):
+                    if b_right.button("✅ Done → Pass", key=f"done_{task['task_id']}", use_container_width=True, type="primary"):
+                        st.session_state.daily_tasks[real_t_idx]["actual_hrs"] = logged_hrs
                         st.session_state.daily_tasks[real_t_idx]["status"] = DESIGNER_DAILY_LANES[2]
                         st.session_state.demo_dirty = True
-                        st.toast(f"Completed {task['task_id']} & passed to {task['next_arena']}!")
+                        st.toast(f"Logged {logged_hrs}h & passed {task['task_id']} to {task['next_arena']}!")
                         st.rerun()
                 elif l_idx == 2:
                     if st.button("↩ Reopen Task", key=f"reopen_{task['task_id']}", use_container_width=True):
@@ -1599,8 +1640,8 @@ elif selected_key == "engineer":
             st.rerun()
 
     with c_sym:
-        st.markdown("#### Step 3B — Request Symbol from $50K/Yr External Library Team")
-        f_cat = st.selectbox("Category:", ["$50K/yr External Library SLA", "ERP / BOM Sync", "Sales Spec Clarity", "Workstation / Hardware"])
+        st.markdown("#### Step 3B — Request Symbol from External Symbol Library Team")
+        f_cat = st.selectbox("Category:", ["External Symbol Library SLA", "ERP / BOM Sync", "Sales Spec Clarity", "Workstation / Hardware"])
         f_txt = st.text_input("Component part number / symbol needed:", placeholder="e.g., LS ELECTRIC Metasol MC-150a contactor + 2NO/2NC block")
         if st.button("📤 Dispatch Request to Manager Queue", use_container_width=True):
             if f_txt.strip():
@@ -1656,11 +1697,11 @@ elif selected_key == "cross_team":
 elif selected_key == "rollout_90":
     render_view_guide(
         title="First 90-Day 'No-Shock' Implementation Roadmap",
-        purpose="Maximizes ROI on MCM's $50K/yr external library retainer and earns engineer buy-in by fixing daily friction first before introducing sprint metrics.",
+        purpose="Maximizes ROI on MCM's external symbol library partnership and earns engineer buy-in by fixing daily friction first before introducing sprint metrics.",
         steps=[
-            ("Days 1–30", "Centralize symbol requests to the $50K/yr external vendor (eliminating duplicate tickets), lock a shared library path, and baseline cycle times."),
+            ("Days 1–30", "Centralize symbol requests to the external library team (eliminating duplicate tickets), lock a shared library path, and baseline cycle times."),
             ("Days 31–60", "Launch 10-minute QR standups, daily task pull-boards, automated library-to-ERP Gate 1 BOM exports, and Peer QC checklists."),
-            ("Days 61–90", "Deliver predictable sprint velocity forecasts to Sales & Operations, pair engineers for cross-training, and connect BI reporting."),
+            ("Days 61–90", "Deliver predictable sprint velocity forecasts to Sales & Operations, pair engineers for cross-training, and connect AI/BI cycle-time reporting."),
         ],
     )
 
@@ -1670,9 +1711,9 @@ elif selected_key == "rollout_90":
         st.markdown("### Days 1–30: External Library SLA & Friction Removal")
         st.markdown("""
         * **Zero Process Shock:** Keep active deliveries moving without disrupting engineers with heavy meetings.
-        * **Govern the $50K/Yr External Library Team:** Route all symbol requests through a single deduplicated queue, pre-batch new parts during Contract & Spec Intake, and enforce a 48-hr vendor SLA.
+        * **Govern the External Symbol Library Team:** Route all symbol requests through a single deduplicated queue, pre-batch new parts during Contract & Spec Intake, and enforce a 48-hr vendor SLA.
         * **Visual Workflow Mapping:** Map all active LV/MV jobs onto the 6-stage MCM Arena board to expose hidden bottlenecks.
-        * **Baseline Cycle Times:** Measure true days spent in Submittal Drafting, Customer Approval, and ERP BOM release.
+        * **Baseline Cycle Times:** Begin logging estimated vs. actual task-type hours to pinpoint automation candidates.
         """)
         st.markdown("</div>", unsafe_allow_html=True)
 
@@ -1689,10 +1730,10 @@ elif selected_key == "rollout_90":
 
     with p3:
         st.markdown('<div class="role-card">', unsafe_allow_html=True)
-        st.markdown("### Days 61–90: Velocity, Pairing & BI Sync")
+        st.markdown("### Days 61–90: Velocity, Pairing & AI/BI Sync")
         st.markdown("""
         * **Predictable Sprint Velocity:** Give Byron, Sales, and Production reliable engineering capacity forecasts for the new Enoch plant.
         * **Skill-Matrix Cross-Training:** Pair senior and junior engineers on targeted sub-assemblies to eliminate single points of failure.
-        * **Automated ERP / BI Integration:** Connect validated engineering BOMs, external vendor ROI metrics, and cycle-time KPIs directly into executive dashboards.
+        * **AI Telemetry & ERP/BI Integration:** Use multi-sprint velocity, Business Value, and task-type cycle times to justify new hires, target training, and automate repetitive CAD/BOM steps.
         """)
         st.markdown("</div>", unsafe_allow_html=True)
