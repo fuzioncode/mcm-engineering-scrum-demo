@@ -89,6 +89,31 @@ st.markdown("""
         color: #0f172a !important;
     }
 
+    /* Requirement / Product Owner Card (Theme-Proof) */
+    .req-card {
+        background-color: #f8fafc !important;
+        color: #0f172a !important;
+        border: 2px solid #cbd5e1 !important;
+        border-radius: 10px;
+        padding: 0.85rem;
+        margin-bottom: 0.45rem;
+    }
+    .req-card-selected {
+        background-color: #eff6ff !important;
+        border: 2px solid #2563eb !important;
+        box-shadow: 0 4px 12px rgba(37, 99, 235, 0.16);
+    }
+    .req-card-title {
+        font-weight: 800;
+        font-size: 0.92rem;
+        color: #0f172a !important;
+        margin: 0.25rem 0;
+    }
+    .req-card-sub {
+        font-size: 0.8rem;
+        color: #334155 !important;
+    }
+
     /* Kanban Swimlane Headers & Cards (Theme-Proof) */
     .kanban-col-header {
         background-color: #1e293b !important;
@@ -110,6 +135,14 @@ st.markdown("""
         padding: 0.75rem;
         margin-bottom: 0.5rem;
         box-shadow: 0 2px 5px rgba(15, 23, 42, 0.08);
+    }
+    .kanban-card-focus {
+        border-left: 5px solid #d97706 !important;
+        background-color: #fffbeb !important;
+    }
+    .kanban-card-done {
+        border-left: 5px solid #16a34a !important;
+        background-color: #f0fdf4 !important;
     }
     .kanban-card-blocked {
         border-left: 5px solid #dc2626 !important;
@@ -135,6 +168,22 @@ st.markdown("""
         padding: 2px 8px;
         border-radius: 999px;
         margin-bottom: 0.35rem;
+    }
+    .handoff-chip {
+        display: inline-block;
+        background-color: #fef3c7 !important;
+        color: #92400e !important;
+        border: 1px solid #fcd34d;
+        font-weight: 700;
+        font-size: 0.74rem;
+        padding: 2px 8px;
+        border-radius: 6px;
+        margin-top: 3px;
+    }
+    .handoff-chip-done {
+        background-color: #dcfce7 !important;
+        color: #166534 !important;
+        border: 1px solid #86efac;
     }
     .pts-chip {
         display: inline-block;
@@ -195,7 +244,25 @@ st.markdown("""
 """, unsafe_allow_html=True)
 
 # ---------------------------------------------------------
-# HELPER FUNCTIONS: QR, GUIDES, VIDEO & VISUAL KANBAN BOARD
+# MCM-TAILORED STAGES & DAILY TASK LANES
+# ---------------------------------------------------------
+MCM_ARENA_STAGES = [
+    "1. Contract & Spec Intake",
+    "2. Long-Lead BOM Release (ERP)",
+    "3. Submittal & 3-Line Engineering",
+    "4. Peer QC & Mechanical Sync",
+    "5. Customer / EOR Approval",
+    "6. Released to Enoch Fab",
+]
+
+DESIGNER_DAILY_LANES = [
+    "Available Daily Tasks (Ready to Pull)",
+    "Today's Focus (In Progress)",
+    "Done & Passed to Next MCM Team",
+]
+
+# ---------------------------------------------------------
+# HELPER FUNCTIONS: QR, GUIDES, VIDEO & KANBAN BOARDS
 # ---------------------------------------------------------
 def make_qr_bytes(target_url: str) -> bytes:
     qr = qrcode.QRCode(
@@ -235,11 +302,15 @@ def render_video_guide(expander_label: str, filename: str):
                 "(right alongside `app.py`) to enable video playback here."
             )
 
-def render_visual_kanban_board(board_key: str, filter_owner: str = "All Designers"):
+def get_req_task_stats(req_id: str) -> tuple[int, int]:
+    tasks = [t for t in st.session_state.daily_tasks if t["req_id"] == req_id]
+    done = sum(1 for t in tasks if t["status"] == DESIGNER_DAILY_LANES[2])
+    return done, len(tasks)
+
+def render_visual_arena_board(board_key: str, filter_owner: str = "All Designers"):
     """
-    Renders a 6-column visual Switchgear Scrum Kanban Board with:
-    1) Interactive HTML5 Drag-and-Drop Sandbox (live visual card dragging across columns)
-    2) Synchronized Streamlit Stage Columns with 1-click ◀ / ▶ move buttons & SMART Goal inspection
+    Renders the 6-column MCM Cross-Department Arena Kanban Board (used by COO, Manager, and Cross-Team views)
+    with both an interactive HTML5 drag-and-drop canvas and synchronized 1-click stage movement cards.
     """
     items = st.session_state.backlog_items
     if filter_owner != "All Designers":
@@ -247,9 +318,8 @@ def render_visual_kanban_board(board_key: str, filter_owner: str = "All Designer
     else:
         visible_items = items
 
-    # --- A. TRUE DRAG-AND-DROP HTML5 KANBAN CANVAS ---
-    with st.expander("🖱️ Interactive Drag-and-Drop Kanban Board (Drag Cards Between Columns)", expanded=True):
-        st.caption("Drag any switchgear card into a new Scrum column below to visualize workflow movement, or use the ◀ / ▶ buttons right underneath to commit stage changes to the live database.")
+    with st.expander("🖱️ Interactive Drag-and-Drop MCM Arena Board (Drag Cards Between Departments)", expanded=True):
+        st.caption("Drag any switchgear requirement card into a new MCM arena column below to preview handoffs, or use the ◀ / ▶ buttons underneath to commit changes.")
         cards_json = json.dumps([
             {
                 "id": i["id"],
@@ -259,10 +329,12 @@ def render_visual_kanban_board(board_key: str, filter_owner: str = "All Designer
                 "bv": i["business_value"],
                 "stage": i["stage"],
                 "blocker": i["blocker"],
+                "tasks_done": get_req_task_stats(i["id"])[0],
+                "tasks_total": get_req_task_stats(i["id"])[1],
             }
             for i in visible_items
         ])
-        stages_json = json.dumps(STAGES)
+        stages_json = json.dumps(MCM_ARENA_STAGES)
 
         dnd_html = f"""
         <!DOCTYPE html>
@@ -273,7 +345,7 @@ def render_visual_kanban_board(board_key: str, filter_owner: str = "All Designer
             body {{ margin: 0; padding: 6px; background: #f1f5f9; }}
             .board {{
                 display: grid;
-                grid-template-columns: repeat(6, minmax(175px, 1fr));
+                grid-template-columns: repeat(6, minmax(180px, 1fr));
                 gap: 10px;
                 overflow-x: auto;
                 padding-bottom: 6px;
@@ -282,7 +354,7 @@ def render_visual_kanban_board(board_key: str, filter_owner: str = "All Designer
                 background: #e2e8f0;
                 border-radius: 10px;
                 padding: 8px;
-                min-height: 270px;
+                min-height: 275px;
                 border: 2px dashed transparent;
                 transition: all 0.15s ease;
             }}
@@ -320,13 +392,8 @@ def render_visual_kanban_board(board_key: str, filter_owner: str = "All Designer
                 margin-bottom: 8px;
                 cursor: grab;
                 box-shadow: 0 2px 4px rgba(15,23,42,0.08);
-                transition: transform 0.12s ease, box-shadow 0.12s ease;
             }}
-            .card:hover {{
-                transform: translateY(-2px);
-                box-shadow: 0 5px 12px rgba(15,23,42,0.14);
-            }}
-            .card:active {{ cursor: grabbing; opacity: 0.85; }}
+            .card:hover {{ transform: translateY(-2px); box-shadow: 0 5px 12px rgba(15,23,42,0.14); }}
             .card.blocked {{ border-left-color: #dc2626; background: #fffafa; }}
             .card-id {{ font-size: 10.5px; font-weight: 800; color: #1d4ed8; }}
             .card-title {{ font-size: 12px; font-weight: 700; color: #0f172a; margin: 3px 0 6px 0; line-height: 1.3; }}
@@ -389,16 +456,12 @@ def render_visual_kanban_board(board_key: str, filter_owner: str = "All Designer
             function render() {{
                 const board = document.getElementById("board");
                 board.innerHTML = "";
-                stages.forEach((stage, sIdx) => {{
+                stages.forEach((stage) => {{
                     const colCards = cards.filter(c => c.stage === stage);
                     const col = document.createElement("div");
                     col.className = "col";
-                    col.dataset.stage = stage;
 
-                    col.addEventListener("dragover", e => {{
-                        e.preventDefault();
-                        col.classList.add("drag-over");
-                    }});
+                    col.addEventListener("dragover", e => {{ e.preventDefault(); col.classList.add("drag-over"); }});
                     col.addEventListener("dragleave", () => col.classList.remove("drag-over"));
                     col.addEventListener("drop", e => {{
                         e.preventDefault();
@@ -421,11 +484,9 @@ def render_visual_kanban_board(board_key: str, filter_owner: str = "All Designer
                         const card = document.createElement("div");
                         card.className = "card" + (c.blocker ? " blocked" : "");
                         card.draggable = true;
-                        card.addEventListener("dragstart", e => {{
-                            e.dataTransfer.setData("text/plain", c.id);
-                        }});
+                        card.addEventListener("dragstart", e => e.dataTransfer.setData("text/plain", c.id));
                         card.innerHTML = `
-                            <div class="card-id">${{c.id}} • BV ${{c.bv}}</div>
+                            <div class="card-id">${{c.id}} • BV ${{c.bv}} • Tasks ${{c.tasks_done}}/${{c.tasks_total}}</div>
                             <div class="card-title">${{c.title}}</div>
                             <div class="chip-row">
                                 <span class="owner">👤 ${{c.owner}}</span>
@@ -446,10 +507,9 @@ def render_visual_kanban_board(board_key: str, filter_owner: str = "All Designer
         """
         components.html(dnd_html, height=325, scrolling=True)
 
-    # --- B. SYNCHRONIZED STREAMLIT STAGE COLUMNS (PERSISTS STATE ACROSS ALL VIEWS) ---
-    st.markdown("##### Live Synced Stage Columns (1-Click Move & SMART Goal Details)")
-    cols = st.columns(len(STAGES))
-    for s_idx, stage_name in enumerate(STAGES):
+    st.markdown("##### Live Synced MCM Arena Columns (1-Click Move & SMART Goal Details)")
+    cols = st.columns(len(MCM_ARENA_STAGES))
+    for s_idx, stage_name in enumerate(MCM_ARENA_STAGES):
         stage_items = [i for i in visible_items if i["stage"] == stage_name]
         with cols[s_idx]:
             st.markdown(
@@ -460,12 +520,13 @@ def render_visual_kanban_board(board_key: str, filter_owner: str = "All Designer
                 st.caption("— Empty —")
             for item in stage_items:
                 real_idx = next(idx for idx, x in enumerate(st.session_state.backlog_items) if x["id"] == item["id"])
+                done_t, total_t = get_req_task_stats(item["id"])
                 card_cls = "kanban-card kanban-card-blocked" if item["blocker"] else "kanban-card"
                 short_owner = item["owner"].split(" (")[0]
                 status_html = (
                     f'<div class="blocker-badge">🚨 {item["blocker"]}</div>'
                     if item["blocker"]
-                    else '<div class="ready-badge">✅ On Track</div>'
+                    else f'<div class="ready-badge">✅ Daily Tasks: {done_t}/{total_t} Done</div>'
                 )
                 st.markdown(f"""
                 <div class="{card_cls}">
@@ -483,15 +544,15 @@ def render_visual_kanban_board(board_key: str, filter_owner: str = "All Designer
                 b1, b2 = st.columns(2)
                 if s_idx > 0:
                     if b1.button("◀ Back", key=f"{board_key}_prev_{item['id']}", use_container_width=True):
-                        st.session_state.backlog_items[real_idx]["stage"] = STAGES[s_idx - 1]
+                        st.session_state.backlog_items[real_idx]["stage"] = MCM_ARENA_STAGES[s_idx - 1]
                         st.session_state.demo_dirty = True
-                        st.toast(f"Moved {item['id']} → {STAGES[s_idx - 1]}")
+                        st.toast(f"Moved {item['id']} → {MCM_ARENA_STAGES[s_idx - 1]}")
                         st.rerun()
-                if s_idx < len(STAGES) - 1:
+                if s_idx < len(MCM_ARENA_STAGES) - 1:
                     if b2.button("Next ▶", key=f"{board_key}_next_{item['id']}", use_container_width=True):
-                        st.session_state.backlog_items[real_idx]["stage"] = STAGES[s_idx + 1]
+                        st.session_state.backlog_items[real_idx]["stage"] = MCM_ARENA_STAGES[s_idx + 1]
                         st.session_state.demo_dirty = True
-                        st.toast(f"Moved {item['id']} → {STAGES[s_idx + 1]}")
+                        st.toast(f"Moved {item['id']} → {MCM_ARENA_STAGES[s_idx + 1]}")
                         st.rerun()
 
                 with st.expander("📋 SMART Goal"):
@@ -507,17 +568,8 @@ def render_visual_kanban_board(board_key: str, filter_owner: str = "All Designer
                     """, unsafe_allow_html=True)
 
 # ---------------------------------------------------------
-# DEFAULT SEED DATA (FOR ONE-CLICK DEMO RESET)
+# DEFAULT SEED DATA (PARENT REQUIREMENTS + DAILY TASKS)
 # ---------------------------------------------------------
-STAGES = [
-    "1. Contract & Spec Review",
-    "2. Long-Lead BOM (ERP Gate 1)",
-    "3. Submittal Schematics",
-    "4. Internal Peer QC & Interlocks",
-    "5. Customer / EOR Approval",
-    "6. Released to Fabrication (Done)",
-]
-
 DEFAULT_ERP_CONFIG = {
     "system": "Oracle ERP / NetSuite (MCM Standard)",
     "endpoint_url": "https://erp-bridge.mcm-lselectric.internal/api/v2/ebom-sync",
@@ -583,15 +635,15 @@ DEFAULT_BACKLOG_ITEMS = [
         "story_points": 8,
         "est_hours": 24,
         "owner": "Alex Rivera (Sr. Design Eng)",
-        "stage": "4. Internal Peer QC & Interlocks",
+        "stage": "3. Submittal & 3-Line Engineering",
         "erp_synced": True,
         "library_compliant": True,
         "blocker": "",
         "smart": {
-            "S": "Finalize 3-line relay protection schematics, CT/PT ratios, and 6-key Kirk interlock logic using Master Library blocks.",
-            "M": "100% Master Library block usage (0 ad-hoc blocks), 0 Peer QC redlines, and verified ERP eBOM SKUs.",
-            "A": "8 pts (24 hrs) within Alex's 32/40 hr sprint capacity.",
-            "R": "Keeps senior engineers designing instead of drawing symbols; protects 14-week LS ELECTRIC breaker delivery.",
+            "S": "Complete 15kV 3-line relay schematics, CT/PT sizing, and 6-key Kirk interlock schedule using Master Library blocks.",
+            "M": "All 4 daily deliverable tasks completed with 0 Peer QC redlines & verified Oracle eBOM SKUs.",
+            "A": "8 pts (4 daily tasks) scoped cleanly within sprint capacity.",
+            "R": "Protects 14-week LS ELECTRIC vacuum breaker delivery window & avoids $15k/day liquidated damages.",
             "T": "Friday 2:00 PM (Sprint 14 Close)",
         },
     },
@@ -603,14 +655,14 @@ DEFAULT_BACKLOG_ITEMS = [
         "story_points": 5,
         "est_hours": 16,
         "owner": "Jordan Vance (Design Eng II)",
-        "stage": "2. Long-Lead BOM (ERP Gate 1)",
+        "stage": "2. Long-Lead BOM Release (ERP)",
         "erp_synced": False,
         "library_compliant": True,
         "blocker": "Waiting on customer EOR confirmation on generator PLC Modbus register map",
         "smart": {
-            "S": "Auto-export long-lead ACB breakers, SEL relays, and NEMA 3R enclosure BOM from Master Library attributes to ERP.",
-            "M": "All >8-week lead items committed in ERP with verified vendor SKUs and 0 manual re-typing.",
-            "A": "5 pts (16 hrs) paired with 2-hr senior review.",
+            "S": "Release long-lead ACB breakers, SEL relays, and NEMA 3R enclosure steel BOM to Oracle ERP.",
+            "M": "All 3 daily tasks completed with verified vendor SKUs and 0 manual BOM re-typing.",
+            "A": "5 pts (3 daily tasks) paired with 2-hr senior review.",
             "R": "Prevents fabrication stall in Enoch Bay 2 next month.",
             "T": "Wednesday 4:00 PM",
         },
@@ -623,14 +675,14 @@ DEFAULT_BACKLOG_ITEMS = [
         "story_points": 3,
         "est_hours": 10,
         "owner": "Taylor Brooks (Jr. Design Eng)",
-        "stage": "3. Submittal Schematics",
+        "stage": "3. Submittal & 3-Line Engineering",
         "erp_synced": True,
         "library_compliant": True,
         "blocker": "",
         "smart": {
-            "S": "Assemble front elevation, copper busbar detail, and EUSERC utility CT compartment using standardized Master Library blocks.",
-            "M": "Zero utility-code exceptions on internal pre-submittal check.",
-            "A": "3 pts (10 hrs) leveraging pre-built EUSERC symbol assemblies.",
+            "S": "Assemble front elevation, copper busbar detail, and EUSERC utility CT compartment using Master Library blocks.",
+            "M": "All 3 daily tasks completed with zero utility-code exceptions.",
+            "A": "3 pts (3 daily tasks) leveraging pre-built EUSERC symbol assemblies.",
             "R": "Cuts submittal drafting time by ~25% and locks Q1 copper pricing.",
             "T": "Thursday 5:00 PM",
         },
@@ -643,17 +695,132 @@ DEFAULT_BACKLOG_ITEMS = [
         "story_points": 8,
         "est_hours": 26,
         "owner": "Alex Rivera (Sr. Design Eng)",
-        "stage": "1. Contract & Spec Review",
+        "stage": "1. Contract & Spec Intake",
         "erp_synced": False,
         "library_compliant": False,
         "blocker": "",
         "smart": {
-            "S": "Audit incoming spec for non-standard 38kV relays and batch symbol requests to the $50K/yr external library team prior to Sprint 15.",
-            "M": "Signed Definition-of-Ready checklist + 100% external symbol tickets delivered before drafting starts.",
-            "A": "8 pts scoped for Sprint 15 kickoff.",
+            "S": "Audit incoming spec for non-standard 38kV relays, batch external symbol tickets, and lock mechanical footprint.",
+            "M": "All 3 intake tasks completed before Sprint 15 drafting kickoff.",
+            "A": "8 pts scoped for Sprint 15.",
             "R": "Prevents mid-sprint drafting delays on flagship LS ELECTRIC America project.",
             "T": "Next Tuesday 12:00 PM",
         },
+    },
+]
+
+DEFAULT_DAILY_TASKS = [
+    # MCM-2601 Daily Tasks (Alex Rivera)
+    {
+        "task_id": "T-101",
+        "req_id": "MCM-2601",
+        "owner": "Alex Rivera (Sr. Design Eng)",
+        "title": "Export 15kV vacuum breaker & SEL relay long-lead BOM to Oracle ERP",
+        "est_hrs": 4,
+        "next_arena": "Purchasing / Oracle ERP",
+        "status": DESIGNER_DAILY_LANES[2],
+    },
+    {
+        "task_id": "T-102",
+        "req_id": "MCM-2601",
+        "owner": "Alex Rivera (Sr. Design Eng)",
+        "title": "Verify busbar phase clearance & breaker cubicle footprint with Mechanical",
+        "est_hrs": 4,
+        "next_arena": "Mechanical / Sheet-Metal",
+        "status": DESIGNER_DAILY_LANES[2],
+    },
+    {
+        "task_id": "T-103",
+        "req_id": "MCM-2601",
+        "owner": "Alex Rivera (Sr. Design Eng)",
+        "title": "Draft 3-line CT/PT protection schematics & 6-key Kirk interlock logic",
+        "est_hrs": 6,
+        "next_arena": "Peer QC / Sr. Engineer",
+        "status": DESIGNER_DAILY_LANES[1],
+    },
+    {
+        "task_id": "T-104",
+        "req_id": "MCM-2601",
+        "owner": "Alex Rivera (Sr. Design Eng)",
+        "title": "Generate terminal block wire From/To schedule & final submittal packet",
+        "est_hrs": 5,
+        "next_arena": "Customer Submittal Desk",
+        "status": DESIGNER_DAILY_LANES[0],
+    },
+    # MCM-2602 Daily Tasks (Jordan Vance)
+    {
+        "task_id": "T-201",
+        "req_id": "MCM-2602",
+        "owner": "Jordan Vance (Design Eng II)",
+        "title": "Verify LS ELECTRIC Susol ACB & NEMA 3R enclosure SKUs in Master Library",
+        "est_hrs": 4,
+        "next_arena": "Purchasing / Oracle ERP",
+        "status": DESIGNER_DAILY_LANES[2],
+    },
+    {
+        "task_id": "T-202",
+        "req_id": "MCM-2602",
+        "owner": "Jordan Vance (Design Eng II)",
+        "title": "Release NEMA 3R gasket & louver sheet-metal cutout drawings",
+        "est_hrs": 5,
+        "next_arena": "Mechanical / Sheet-Metal",
+        "status": DESIGNER_DAILY_LANES[1],
+    },
+    {
+        "task_id": "T-203",
+        "req_id": "MCM-2602",
+        "owner": "Jordan Vance (Design Eng II)",
+        "title": "Complete generator paralleling PLC Modbus I/O schematic",
+        "est_hrs": 6,
+        "next_arena": "Peer QC / Sr. Engineer",
+        "status": DESIGNER_DAILY_LANES[0],
+    },
+    # MCM-2603 Daily Tasks (Taylor Brooks)
+    {
+        "task_id": "T-301",
+        "req_id": "MCM-2603",
+        "owner": "Taylor Brooks (Jr. Design Eng)",
+        "title": "Place 4000A EUSERC utility CT compartment & metering blocks from Master Library",
+        "est_hrs": 3,
+        "next_arena": "Peer QC / Sr. Engineer",
+        "status": DESIGNER_DAILY_LANES[2],
+    },
+    {
+        "task_id": "T-302",
+        "req_id": "MCM-2603",
+        "owner": "Taylor Brooks (Jr. Design Eng)",
+        "title": "Draft front elevation & copper busbar phase detail",
+        "est_hrs": 4,
+        "next_arena": "Mechanical / Sheet-Metal",
+        "status": DESIGNER_DAILY_LANES[1],
+    },
+    {
+        "task_id": "T-303",
+        "req_id": "MCM-2603",
+        "owner": "Taylor Brooks (Jr. Design Eng)",
+        "title": "Run 12-point UL 891 self-check & package customer approval drawing",
+        "est_hrs": 3,
+        "next_arena": "Customer Submittal Desk",
+        "status": DESIGNER_DAILY_LANES[0],
+    },
+    # MCM-2604 Daily Tasks (Alex Rivera)
+    {
+        "task_id": "T-401",
+        "req_id": "MCM-2604",
+        "owner": "Alex Rivera (Sr. Design Eng)",
+        "title": "Audit 38kV relay spec & batch missing symbols to $50K/yr external vendor",
+        "est_hrs": 4,
+        "next_arena": "$50K/yr External Library Team",
+        "status": DESIGNER_DAILY_LANES[0],
+    },
+    {
+        "task_id": "T-402",
+        "req_id": "MCM-2604",
+        "owner": "Alex Rivera (Sr. Design Eng)",
+        "title": "Lock sheltered-aisle PDC skid footprint & shipping split locations",
+        "est_hrs": 5,
+        "next_arena": "Mechanical / Sheet-Metal",
+        "status": DESIGNER_DAILY_LANES[0],
     },
 ]
 
@@ -678,8 +845,10 @@ def init_or_reset_demo_state(reset_to_hub: bool = False):
     st.session_state.erp_config = copy.deepcopy(DEFAULT_ERP_CONFIG)
     st.session_state.engineers = copy.deepcopy(DEFAULT_ENGINEERS)
     st.session_state.backlog_items = copy.deepcopy(DEFAULT_BACKLOG_ITEMS)
+    st.session_state.daily_tasks = copy.deepcopy(DEFAULT_DAILY_TASKS)
     st.session_state.friction_logs = copy.deepcopy(DEFAULT_FRICTION_LOGS)
     st.session_state.erp_sync_history = []
+    st.session_state.selected_req_id = "MCM-2601"
     st.session_state.demo_dirty = False
     if reset_to_hub:
         st.query_params["view"] = "hub"
@@ -687,7 +856,7 @@ def init_or_reset_demo_state(reset_to_hub: bool = False):
 if "base_app_url" not in st.session_state:
     st.session_state.base_app_url = "https://mcm-scrum-demo.streamlit.app"
 
-if "backlog_items" not in st.session_state:
+if "backlog_items" not in st.session_state or "daily_tasks" not in st.session_state:
     init_or_reset_demo_state(reset_to_hub=False)
 
 # ---------------------------------------------------------
@@ -697,7 +866,7 @@ VIEW_OPTIONS = {
     "hub": "📱 Presentation QR Hub (Start Here)",
     "coo": "🏢 Byron Black (COO / Executive & ERP Bridge)",
     "manager": "🧭 Wes Johnson (Engineering Manager & Coaching)",
-    "engineer": "⚡ Design Engineer (QR Standup & SMART Board)",
+    "engineer": "⚡ Design Engineer (Daily Tasks & Handoffs)",
     "cross_team": "🤝 Cross-Team MCM Sync (Sales, Mech & Fab)",
     "rollout_90": "🗓️ First 90-Day 'No-Shock' Rollout Plan",
 }
@@ -759,11 +928,11 @@ st.markdown(f"""
 if selected_key == "hub":
     render_view_guide(
         title="How to Navigate This Interactive Prototype",
-        purpose="Connects MCM's $50K/yr external symbol library team, Design Engineering visual Scrum boards, and ERP BOM releases through role-specific QR workflows.",
+        purpose="Connects MCM's $50K/yr external symbol library team, Design Engineering daily tasks, and cross-department handoffs through role-specific QR workflows.",
         steps=[
             ("Step 1 — Scan", "Point a phone camera at the Master QR Code on the left (or any Role QR Code on the right) to launch that perspective on mobile."),
-            ("Step 2 — Drag & Test Live", "Drag cards across Scrum columns in the Manager or Design Engineer views, flag blockers, or simulate an ERP BOM sync in the COO view."),
-            ("Step 3 — Reset Anytime", "Click 'Reset Demo to Default State' in the left sidebar to restore all baseline projects and metrics."),
+            ("Step 2 — Test the 2-Tier Flow", "In the Design Engineer view, click a Requirement Card, pull a daily task into Today's Focus, complete it to pass to Purchasing/Mechanical/Peer QC, and release the finished lineup."),
+            ("Step 3 — Reset Anytime", "Click 'Reset Demo to Default State' in the left sidebar to restore all baseline projects, daily tasks, and metrics."),
         ],
     )
 
@@ -777,17 +946,17 @@ if selected_key == "hub":
         st.image(make_qr_bytes(hub_url), width=230)
         st.code(hub_url, language="text")
         st.markdown(
-            "**Live Sync:** Every role shares live state—moving a card across Scrum stages or flagging a blocker in one view immediately updates the Executive and Manager boards."
+            "**Live Sync:** Every role shares live state—completing daily tasks or releasing a requirement package in the Design Engineer view immediately updates the Executive and Manager boards."
         )
         st.markdown("</div>", unsafe_allow_html=True)
 
     with col_roles:
         r1, r2 = st.columns(2)
         role_cards = [
-            ("coo", "🏢 Byron Black (COO / Executive)", "Track $50K/yr External Library ROI & SLA, live Kanban pipeline status, and test validated eBOM-to-ERP staging."),
-            ("manager", "🧭 Wes Johnson (Eng. Manager)", "Visual Kanban board by designer, Business Value scoring, external symbol vendor SLA queue, and engineer coaching."),
-            ("engineer", "⚡ Design Engineer (Standup QR)", "15-second QR standup: drag cards across Scrum columns, inspect SMART sprint goals, and request external symbols."),
-            ("cross_team", "🤝 Sales, Mech & Shop Floor", "Live visual handoff board showing Sales 'Definition of Ready', Mechanical clearances, and Fabrication release status."),
+            ("coo", "🏢 Byron Black (COO / Executive)", "Track $50K/yr External Library ROI & SLA, live MCM Arena pipeline status, and test validated eBOM-to-ERP staging."),
+            ("manager", "🧭 Wes Johnson (Eng. Manager)", "Visual MCM Arena board by designer, Business Value scoring, external symbol vendor SLA queue, and engineer coaching."),
+            ("engineer", "⚡ Design Engineer (Daily Tasks)", "Click a Requirement Card to view achievable daily tasks, pull one for today, complete & route to Purchasing/Mech/QC, and release finished lineups."),
+            ("cross_team", "🤝 Sales, Mech & Shop Floor", "Live cross-department handoff board showing Sales intake, Long-Lead BOMs, Peer QC, and Enoch Fabrication release."),
         ]
         for idx, (r_key, r_title, r_desc) in enumerate(role_cards):
             target_col = r1 if idx % 2 == 0 else r2
@@ -816,9 +985,9 @@ elif selected_key == "coo":
         title="Executive Throughput, $50K/Yr Library ROI & ERP Staging Bridge (COO View)",
         purpose="Maximizes ROI on MCM's $50K/yr external symbol library retainer by tying vendor SLA tracking directly to pre-sprint triage and clean ERP BOM releases.",
         steps=[
-            ("Step 1 — Review ROI & KPIs", "Check the executive strip for $50K/yr External Library ROI (eng hrs saved & 38-hr vendor SLA), ERP Gate 1 BOM readiness, and Peer QC pass rate."),
+            ("Step 1 — Review ROI & KPIs", "Check the executive strip for $50K/yr External Library ROI (eng hrs saved & 38-hr vendor SLA), ERP BOM readiness, and Peer QC pass rate."),
             ("Step 2 — Test ERP Sync", "Select your target ERP, pick a switchgear lineup, and click 'Simulate ERP Staging Sync' to verify that external-library blocks pass cleanly into ERP."),
-            ("Step 3 — Inspect Live Visual Pipeline", "Switch tabs to inspect Business Value rankings or view the live 6-stage visual Kanban board across all designers."),
+            ("Step 3 — Inspect Live MCM Arena Pipeline", "Switch tabs to inspect Business Value rankings or view the live 6-stage MCM Arena board across all designers."),
         ],
     )
 
@@ -838,7 +1007,7 @@ elif selected_key == "coo":
     tab_erp, tab_bv, tab_board = st.tabs([
         "🔌 1. Live ERP Bridge & Library Gate",
         "📊 2. Business Value vs. Engineering Effort",
-        "🗂️ 3. Live Visual Floor Pipeline",
+        "🗂️ 3. Live Visual MCM Arena Pipeline",
     ])
 
     with tab_erp:
@@ -894,13 +1063,15 @@ elif selected_key == "coo":
                 st.dataframe(pd.DataFrame(st.session_state.erp_sync_history), use_container_width=True, hide_index=True)
 
         with c_sim:
+            done_t, total_t = get_req_task_stats(job_obj["id"])
             payload = {
                 "erp_target": st.session_state.erp_config["system"],
                 "timestamp_utc": datetime.utcnow().strftime("%Y-%m-%dT%H:%M:%SZ"),
                 "project_id": job_obj["id"],
                 "customer_segment": job_obj["customer"],
                 "business_value_score": job_obj["business_value"],
-                "scrum_stage": job_obj["stage"],
+                "mcm_arena_stage": job_obj["stage"],
+                "daily_tasks_completed": f"{done_t}/{total_t}",
                 "master_symbol_library_verified": job_obj.get("library_compliant", True),
                 "external_library_retainer_sla": "ACTIVE_48HR_TURNAROUND",
                 "bom_extraction_source": "ECAD_Master_Library_AutoBOM",
@@ -920,9 +1091,9 @@ elif selected_key == "coo":
                 "Project": i["title"],
                 "Business Value (1-100)": i["business_value"],
                 "Effort (Story Pts)": i["story_points"],
-                "Value-to-Effort Ratio": round(i["business_value"] / max(i["story_points"], 1), 1),
+                "Daily Tasks Done": f"{get_req_task_stats(i['id'])[0]}/{get_req_task_stats(i['id'])[1]}",
                 "Library Symbols Ready": "✅ Ready" if i.get("library_compliant", True) else "⏳ Pre-Sprint Vendor Queue",
-                "Current Stage": i["stage"],
+                "MCM Arena Stage": i["stage"],
                 "Lead Engineer": i["owner"],
             }
             for i in st.session_state.backlog_items
@@ -930,29 +1101,29 @@ elif selected_key == "coo":
         st.dataframe(df_bv, use_container_width=True, hide_index=True)
 
     with tab_board:
-        st.markdown("#### Executive Visual Snapshot — All Active Switchgear Lineups by Stage")
-        render_visual_kanban_board(board_key="coo_board")
+        st.markdown("#### Executive Visual Snapshot — All Active Switchgear Lineups Across MCM Arenas")
+        render_visual_arena_board(board_key="coo_board")
 
 # =========================================================
 # VIEW 3: WES JOHNSON (ENGINEERING MANAGER & COACHING)
 # =========================================================
 elif selected_key == "manager":
     render_view_guide(
-        title="Engineering Manager Command Center (Visual Kanban, Library SLA & Coaching)",
-        purpose="Gives at-a-glance visibility into what every design engineer is working on across all 6 Scrum stages while governing the $50K/yr external symbol team.",
+        title="Engineering Manager Command Center (MCM Arena Board, Library SLA & Coaching)",
+        purpose="Gives at-a-glance visibility into what every design engineer is working on across all 6 MCM Arenas while governing the $50K/yr external symbol team.",
         steps=[
-            ("Step 1 — Visual Board & Designer Filter", "Use Tab 1 to view all switchgear cards across Scrum stages, filter by designer, drag cards between columns, or advance stages in 1 click."),
-            ("Step 2 — Assign Value & Engineer Fit", "Use Tab 2 to score Business Value (1–100), set Story Points, and assign or pair engineers based on velocity and skill fit."),
-            ("Step 3 — Add Work & Coach Team", "Use Tabs 3, 4 & 5 to add new switchgear items, review the Competency Heatmap, and triage $50K/yr external symbol requests."),
+            ("Step 1 — Visual MCM Arena Board", "Use Tab 1 to see every switchgear requirement across MCM stages, filter by designer, drag cards between arenas, or advance stages in 1 click."),
+            ("Step 2 — Assign Value & Break Out Daily Tasks", "Use Tabs 2 & 3 to score Business Value, assign engineers, or add new switchgear deliverables with daily tasks."),
+            ("Step 3 — Govern Library SLA & Coach", "Use Tabs 4 & 5 to review the Competency Heatmap and triage $50K/yr external symbol vendor requests."),
         ],
     )
 
     render_video_guide("🎬 Watch Quick Video Guide: Engineering Manager Daily & Sprint Workflow", "manager_walkthrough.mp4")
 
     t_board, t_assign, t_new, t_skills, t_tools = st.tabs([
-        "🗂️ 1. Visual Scrum Board (By Designer)",
+        "🗂️ 1. Visual MCM Arena Board",
         "🎯 2. Assign Value & Engineer Fit",
-        "➕ 3. Add Test Backlog Item",
+        "➕ 3. Add Requirement & Daily Tasks",
         "📈 4. Competency Matrix & Coaching",
         "🛠️ 5. $50K/Yr Library SLA & Friction",
     ])
@@ -967,13 +1138,13 @@ elif selected_key == "manager":
             )
         with f_col2:
             st.write("")
-            st.caption("Each card shows the assigned designer badge, Story Points, Business Value, and live Blocker status.")
-        render_visual_kanban_board(board_key="mgr_board", filter_owner=designer_filter)
+            st.caption("Each card shows the assigned designer, completed daily tasks count, Story Points, Business Value, and live Blocker status.")
+        render_visual_arena_board(board_key="mgr_board", filter_owner=designer_filter)
 
     with t_assign:
         st.markdown("#### Assign Priority, Business Value & Best-Fit Engineer")
         job_titles = [f"{i['id']}: {i['title']}" for i in st.session_state.backlog_items]
-        chosen_idx = st.selectbox("Select Backlog / Sprint Item:", range(len(job_titles)), format_func=lambda x: job_titles[x])
+        chosen_idx = st.selectbox("Select Requirement Card:", range(len(job_titles)), format_func=lambda x: job_titles[x])
         item = st.session_state.backlog_items[chosen_idx]
 
         c1, c2, c3 = st.columns(3)
@@ -996,11 +1167,15 @@ elif selected_key == "manager":
             st.session_state.backlog_items[chosen_idx]["business_value"] = new_bv
             st.session_state.backlog_items[chosen_idx]["story_points"] = new_pts
             st.session_state.backlog_items[chosen_idx]["owner"] = new_owner
+            # Reassign uncompleted daily tasks to the new owner
+            for t in st.session_state.daily_tasks:
+                if t["req_id"] == item["id"] and t["status"] != DESIGNER_DAILY_LANES[2]:
+                    t["owner"] = new_owner
             st.session_state.demo_dirty = True
             st.success(f"Updated {item['id']} → Value: {new_bv}, Points: {new_pts}, Owner: {new_owner}")
 
     with t_new:
-        st.markdown("#### Create a New Switchgear Backlog Item (Test Live)")
+        st.markdown("#### Create a New Switchgear Requirement + Achievable Daily Tasks")
         with st.form("new_job_form"):
             nc1, nc2 = st.columns(2)
             n_id = nc1.text_input("Job ID", value=f"MCM-260{len(st.session_state.backlog_items) + 1}")
@@ -1009,33 +1184,54 @@ elif selected_key == "manager":
             nc3, nc4, nc5 = st.columns(3)
             n_bv = nc3.slider("Business Value", 10, 100, 88)
             n_pts = nc4.selectbox("Story Points", [1, 2, 3, 5, 8, 13], index=3)
-            n_owner = nc5.selectbox("Assign Engineer", [e["name"] for e in st.session_state.engineers] + ["Unassigned (Backlog)"])
-            n_smart_s = st.text_input("SMART Specific Deliverable", value="Draft 1-line & 3-line schematics using verified Master Symbol Library blocks.")
-            n_smart_m = st.text_input("SMART Measurable Gate", value="Pass 12-point Peer QC check & auto-export breaker BOM to ERP.")
-            submitted = st.form_submit_button("➕ Add to Sprint Backlog", type="primary")
+            n_owner = nc5.selectbox("Assign Engineer", [e["name"] for e in st.session_state.engineers])
+            n_task1 = st.text_input("Daily Task 1 (Ready to Pull)", value="Export long-lead 2000A drawout breaker BOM to Oracle ERP")
+            n_task2 = st.text_input("Daily Task 2 (Ready to Pull)", value="Draft 1-line & 3-line protection schematics using Master Library")
+            submitted = st.form_submit_button("➕ Add Requirement & Daily Tasks", type="primary")
             if submitted and n_title.strip():
+                clean_id = n_id.strip()
                 st.session_state.backlog_items.append({
-                    "id": n_id.strip(),
+                    "id": clean_id,
                     "title": n_title.strip(),
                     "customer": n_cust.strip(),
                     "business_value": n_bv,
                     "story_points": n_pts,
                     "est_hours": n_pts * 3,
                     "owner": n_owner,
-                    "stage": STAGES[0],
+                    "stage": MCM_ARENA_STAGES[0],
                     "erp_synced": False,
                     "library_compliant": True,
                     "blocker": "",
                     "smart": {
-                        "S": n_smart_s,
-                        "M": n_smart_m,
-                        "A": f"{n_pts} pts ({n_pts * 3} hrs) scoped within sprint capacity.",
-                        "R": "Leverages external symbol library for Enoch Q2 fabrication.",
+                        "S": f"Complete {n_title.strip()} schematics and eBOM using Master Symbol Library.",
+                        "M": "All daily tasks completed & verified through Peer QC.",
+                        "A": f"{n_pts} pts scoped within sprint capacity.",
+                        "R": "Supports Enoch Q2 fabrication schedule.",
                         "T": "End of Current Sprint",
                     },
                 })
+                if n_task1.strip():
+                    st.session_state.daily_tasks.append({
+                        "task_id": f"T-{len(st.session_state.daily_tasks) + 501}",
+                        "req_id": clean_id,
+                        "owner": n_owner,
+                        "title": n_task1.strip(),
+                        "est_hrs": 4,
+                        "next_arena": "Purchasing / Oracle ERP",
+                        "status": DESIGNER_DAILY_LANES[0],
+                    })
+                if n_task2.strip():
+                    st.session_state.daily_tasks.append({
+                        "task_id": f"T-{len(st.session_state.daily_tasks) + 502}",
+                        "req_id": clean_id,
+                        "owner": n_owner,
+                        "title": n_task2.strip(),
+                        "est_hrs": 5,
+                        "next_arena": "Peer QC / Sr. Engineer",
+                        "status": DESIGNER_DAILY_LANES[0],
+                    })
                 st.session_state.demo_dirty = True
-                st.success(f"Added {n_id} to backlog! View it immediately on the Visual Scrum Board tab.")
+                st.success(f"Added {clean_id} and its daily tasks! Check the Design Engineer view to pull them.")
 
     with t_skills:
         st.markdown("#### Switchgear Engineering Competency Heatmap & Growth Roadmap")
@@ -1066,59 +1262,338 @@ elif selected_key == "manager":
         st.dataframe(pd.DataFrame(st.session_state.friction_logs), use_container_width=True, hide_index=True)
 
 # =========================================================
-# VIEW 4: DESIGN ENGINEER (QR STANDUP & SMART GOAL BOARD)
+# VIEW 4: DESIGN ENGINEER (2-TIER: REQUIREMENT -> DAILY TASKS)
 # =========================================================
 elif selected_key == "engineer":
     render_view_guide(
-        title="Design Engineer 30-Second Daily Standup & Visual Card Board",
-        purpose="Lets designers drag or advance cards across Scrum columns in seconds, check SMART deliverables, and request missing symbols from MCM's $50K/yr external library team.",
+        title="Design Engineer Daily Workspace (Requirement Cards → Achievable Daily Tasks)",
+        purpose="Focuses each designer on bite-sized daily tasks rather than company-wide stages—showing exactly what to pull next, what to finish today, and which MCM department receives each completed deliverable.",
         steps=[
-            ("Step 1 — QR Check-In", "Select your name below to verify your sprint hour load (WIP limit) and filter to your cards or view the full team board."),
-            ("Step 2 — Drag or Advance Cards", "Drag your switchgear card to the next Scrum column (or click 'Next ▶') as work progresses from Contract Review to Fabrication Release."),
-            ("Step 3 — Flag Blockers or Request Symbols", "Use the Blocker bar below to alert your manager to missing customer specs, or dispatch a symbol request to the $50K/yr external library vendor."),
+            ("Step 1 — Tap Your Name & Select a Requirement Card", "Pick your name below, then click any active Product Owner / Switchgear Requirement Card to load its achievable daily tasks."),
+            ("Step 2 — Pull a Daily Task into 'Today's Focus'", "Grab a single-day task from 'Available Daily Tasks' when you have capacity—when you finish it, move it to 'Done & Passed to Next MCM Team' to route it to Purchasing, Mechanical, or Peer QC."),
+            ("Step 3 — Release Finished Requirement to Next MCM Arena", "Once all daily tasks on a Requirement Card are Done, click 'Release Package to Next MCM Arena' to hand off the full lineup."),
         ],
     )
 
     render_video_guide("🎬 Watch Quick Video Guide: How to Use the Design Engineer View", "engineer_walkthrough.mp4")
 
-    c_login, c_filter, c_qr = st.columns([1.6, 1.3, 0.8])
+    # Top Bar: Designer Login + QR
+    c_login, c_qr = st.columns([2.4, 0.8])
     with c_login:
         active_eng = st.selectbox(
-            "Step 1 — Quick QR Standup Check-In (Tap Your Name):",
+            "Step 1A — Quick QR Standup Check-In (Tap Your Name):",
             [e["name"] for e in st.session_state.engineers],
         )
         eng_profile = next(e for e in st.session_state.engineers if e["name"] == active_eng)
+        my_reqs = [i for i in st.session_state.backlog_items if i["owner"] == active_eng]
+        if not my_reqs:
+            my_reqs = st.session_state.backlog_items
         st.progress(
             eng_profile["assigned_hrs"] / eng_profile["capacity_hrs"],
-            text=f"Sprint Capacity: {eng_profile['assigned_hrs']} / {eng_profile['capacity_hrs']} hrs allocated",
-        )
-    with c_filter:
-        board_scope = st.radio(
-            "Board View Scope:",
-            ["All Team Cards (See Everyone)", "Only My Assigned Cards"],
-            index=0,
+            text=f"Sprint Capacity: {eng_profile['assigned_hrs']} / {eng_profile['capacity_hrs']} hrs allocated • {len(my_reqs)} Active Requirement Card(s)",
         )
     with c_qr:
         st.caption("Standup QR (`?view=engineer`)")
         st.image(make_qr_bytes(f"{st.session_state.base_app_url.rstrip('/')}/?view=engineer"), width=105)
 
     st.divider()
-    st.markdown("#### Step 2 — Visual Sprint Card Board (Drag Cards or Click ◀ / ▶ to Move Stages)")
-    render_visual_kanban_board(
-        board_key="eng_board",
-        filter_owner="All Designers" if board_scope.startswith("All") else active_eng,
-    )
+
+    # ---------------------------------------------------------
+    # TIER 1: PRODUCT OWNER / SWITCHGEAR REQUIREMENT CARDS
+    # ---------------------------------------------------------
+    st.markdown("#### Step 1B — Select an Active Switchgear Requirement Card (Product Owner Deliverable)")
+    st.caption("Click a Requirement Card below to inspect its SMART goal and work on its broken-down daily tasks:")
+
+    if st.session_state.get("selected_req_id") not in [r["id"] for r in my_reqs]:
+        st.session_state.selected_req_id = my_reqs[0]["id"]
+
+    req_cols = st.columns(len(my_reqs))
+    for idx, req in enumerate(my_reqs):
+        done_cnt, total_cnt = get_req_task_stats(req["id"])
+        is_selected = (req["id"] == st.session_state.selected_req_id)
+        card_class = "req-card req-card-selected" if is_selected else "req-card"
+        with req_cols[idx]:
+            st.markdown(f"""
+            <div class="{card_class}">
+                <div class="req-card-sub"><strong>{req['id']}</strong> • {req['stage']}</div>
+                <div class="req-card-title">{req['title']}</div>
+                <div class="req-card-sub">Customer: {req['customer']}</div>
+                <div class="req-card-sub" style="margin-top:4px;"><strong>Daily Tasks Complete:</strong> {done_cnt} of {total_cnt}</div>
+            </div>
+            """, unsafe_allow_html=True)
+            st.progress(done_cnt / max(total_cnt, 1))
+            btn_label = "✅ Active Requirement (Viewing Tasks)" if is_selected else f"📂 Open {req['id']} Tasks"
+            if st.button(btn_label, key=f"sel_req_{req['id']}", use_container_width=True, type="primary" if is_selected else "secondary"):
+                st.session_state.selected_req_id = req["id"]
+                st.rerun()
+
+    active_req = next(r for r in my_reqs if r["id"] == st.session_state.selected_req_id)
+    active_req_idx = next(idx for idx, r in enumerate(st.session_state.backlog_items) if r["id"] == active_req["id"])
+    done_cnt, total_cnt = get_req_task_stats(active_req["id"])
+
+    with st.expander(f"📋 SMART Deliverable Criteria for {active_req['id']} — {active_req['title']}", expanded=False):
+        s = active_req["smart"]
+        st.markdown(f"""
+        <div class="smart-box">
+            <div><strong>S (Specific):</strong> {s['S']}</div>
+            <div><strong>M (Measurable):</strong> {s['M']}</div>
+            <div><strong>A (Achievable):</strong> {s['A']}</div>
+            <div><strong>R (Relevant):</strong> {s['R']}</div>
+            <div><strong>T (Time-Bound):</strong> {s['T']}</div>
+        </div>
+        """, unsafe_allow_html=True)
+
+    # Unlock Next-Arena Handoff if all daily tasks are completed!
+    if total_cnt > 0 and done_cnt == total_cnt:
+        curr_stage_i = MCM_ARENA_STAGES.index(active_req["stage"])
+        if curr_stage_i < len(MCM_ARENA_STAGES) - 1:
+            next_arena_name = MCM_ARENA_STAGES[curr_stage_i + 1]
+            st.success(f"🎉 All {total_cnt} daily tasks for **{active_req['id']}** are complete! Ready to pass to **{next_arena_name}**.")
+            if st.button(f"🚀 Release {active_req['id']} Package → {next_arena_name}", type="primary", use_container_width=True):
+                st.session_state.backlog_items[active_req_idx]["stage"] = next_arena_name
+                st.session_state.demo_dirty = True
+                st.toast(f"Released {active_req['id']} to {next_arena_name}!")
+                st.rerun()
+        else:
+            st.success(f"✅ **{active_req['id']}** has already been released to **{active_req['stage']}**!")
+
+    st.divider()
+
+    # ---------------------------------------------------------
+    # TIER 2: 3-COLUMN DAILY ACHIEVABLE TASK BOARD
+    # ---------------------------------------------------------
+    st.markdown(f"#### Step 2 — Achievable Daily Tasks for `{active_req['id']}` (Pull → Focus Today → Pass to Next MCM Team)")
+
+    req_tasks = [t for t in st.session_state.daily_tasks if t["req_id"] == active_req["id"]]
+
+    # Visual HTML5 Drag-and-Drop Sandbox for the 3 Daily Lanes
+    with st.expander("🖱️ Interactive Drag-and-Drop Daily Task Sandbox (Drag Tasks Across Today's Lanes)", expanded=True):
+        st.caption("Drag a daily task from 'Available Daily Tasks' into 'Today's Focus', then into 'Done & Passed to Next MCM Team'—or use the 1-click buttons right below to commit progress.")
+        tasks_json = json.dumps([
+            {
+                "id": t["task_id"],
+                "title": t["title"],
+                "hrs": t["est_hrs"],
+                "next_arena": t["next_arena"],
+                "status": t["status"],
+            }
+            for t in req_tasks
+        ])
+        lanes_json = json.dumps(DESIGNER_DAILY_LANES)
+
+        daily_dnd_html = f"""
+        <!DOCTYPE html>
+        <html>
+        <head>
+        <style>
+            * {{ box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }}
+            body {{ margin: 0; padding: 6px; background: #f1f5f9; }}
+            .board {{
+                display: grid;
+                grid-template-columns: repeat(3, minmax(230px, 1fr));
+                gap: 12px;
+            }}
+            .col {{
+                background: #e2e8f0;
+                border-radius: 10px;
+                padding: 10px;
+                min-height: 235px;
+                border: 2px dashed transparent;
+                transition: all 0.15s ease;
+            }}
+            .col.drag-over {{ background: #dbeafe; border-color: #2563eb; }}
+            .col-head {{
+                background: #0f172a;
+                color: #ffffff;
+                font-size: 12px;
+                font-weight: 700;
+                padding: 8px 10px;
+                border-radius: 7px;
+                margin-bottom: 9px;
+                border-top: 3px solid #38bdf8;
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+            }}
+            .count-pill {{
+                background: #1e3a8a;
+                color: #93c5fd;
+                padding: 1px 7px;
+                border-radius: 999px;
+                font-size: 11px;
+            }}
+            .card {{
+                background: #ffffff;
+                color: #0f172a;
+                border: 1px solid #cbd5e1;
+                border-left: 5px solid #2563eb;
+                border-radius: 8px;
+                padding: 10px;
+                margin-bottom: 8px;
+                cursor: grab;
+                box-shadow: 0 2px 4px rgba(15,23,42,0.08);
+            }}
+            .card.focus {{ border-left-color: #d97706; background: #fffbeb; }}
+            .card.done {{ border-left-color: #16a34a; background: #f0fdf4; }}
+            .card:hover {{ transform: translateY(-2px); box-shadow: 0 5px 12px rgba(15,23,42,0.14); }}
+            .t-id {{ font-size: 10.5px; font-weight: 800; color: #1d4ed8; }}
+            .t-title {{ font-size: 12.5px; font-weight: 700; color: #0f172a; margin: 4px 0 6px 0; line-height: 1.35; }}
+            .handoff {{
+                display: inline-block;
+                background: #fef3c7;
+                color: #92400e;
+                border: 1px solid #fcd34d;
+                font-size: 10.5px;
+                font-weight: 700;
+                padding: 2px 7px;
+                border-radius: 6px;
+            }}
+            .card.done .handoff {{
+                background: #dcfce7;
+                color: #166534;
+                border-color: #86efac;
+            }}
+            .toast {{
+                position: fixed;
+                bottom: 10px;
+                right: 12px;
+                background: #0f172a;
+                color: #ffffff;
+                padding: 6px 12px;
+                border-radius: 8px;
+                font-size: 11.5px;
+                font-weight: 600;
+                border-left: 4px solid #38bdf8;
+                display: none;
+            }}
+        </style>
+        </head>
+        <body>
+        <div class="board" id="board"></div>
+        <div class="toast" id="toast"></div>
+        <script>
+            const lanes = {lanes_json};
+            let tasks = {tasks_json};
+
+            function showToast(msg) {{
+                const t = document.getElementById("toast");
+                t.textContent = msg;
+                t.style.display = "block";
+                clearTimeout(window._tTimer);
+                window._tTimer = setTimeout(() => {{ t.style.display = "none"; }}, 2600);
+            }}
+
+            function render() {{
+                const board = document.getElementById("board");
+                board.innerHTML = "";
+                lanes.forEach((lane, lIdx) => {{
+                    const laneTasks = tasks.filter(t => t.status === lane);
+                    const col = document.createElement("div");
+                    col.className = "col";
+
+                    col.addEventListener("dragover", e => {{ e.preventDefault(); col.classList.add("drag-over"); }});
+                    col.addEventListener("dragleave", () => col.classList.remove("drag-over"));
+                    col.addEventListener("drop", e => {{
+                        e.preventDefault();
+                        col.classList.remove("drag-over");
+                        const tId = e.dataTransfer.getData("text/plain");
+                        const target = tasks.find(t => t.id === tId);
+                        if (target && target.status !== lane) {{
+                            target.status = lane;
+                            render();
+                            showToast(target.id + " → " + lane);
+                        }}
+                    }});
+
+                    const head = document.createElement("div");
+                    head.className = "col-head";
+                    head.innerHTML = `<span>${{lane}}</span><span class="count-pill">${{laneTasks.length}}</span>`;
+                    col.appendChild(head);
+
+                    laneTasks.forEach(t => {{
+                        const card = document.createElement("div");
+                        let extraCls = lIdx === 1 ? " focus" : (lIdx === 2 ? " done" : "");
+                        card.className = "card" + extraCls;
+                        card.draggable = true;
+                        card.addEventListener("dragstart", e => e.dataTransfer.setData("text/plain", t.id));
+                        const prefix = lIdx === 2 ? "✅ Passed → " : "Next Team → ";
+                        card.innerHTML = `
+                            <div class="t-id">${{t.id}} • ~${{t.hrs}} hrs</div>
+                            <div class="t-title">${{t.title}}</div>
+                            <div class="handoff">${{prefix}}${{t.next_arena}}</div>
+                        `;
+                        col.appendChild(card);
+                    }});
+
+                    board.appendChild(col);
+                }});
+            }}
+            render();
+        </script>
+        </body>
+        </html>
+        """
+        components.html(daily_dnd_html, height=275, scrolling=True)
+
+    # Synchronized 3-Column Action Lanes
+    lane_cols = st.columns(3, gap="medium")
+    for l_idx, lane_name in enumerate(DESIGNER_DAILY_LANES):
+        lane_tasks = [t for t in req_tasks if t["status"] == lane_name]
+        with lane_cols[l_idx]:
+            st.markdown(
+                f'<div class="kanban-col-header">{lane_name}<br><small>({len(lane_tasks)} task(s))</small></div>',
+                unsafe_allow_html=True,
+            )
+            if not lane_tasks:
+                st.caption("— No tasks in this column —")
+            for task in lane_tasks:
+                real_t_idx = next(idx for idx, x in enumerate(st.session_state.daily_tasks) if x["task_id"] == task["task_id"])
+                c_cls = "kanban-card kanban-card-focus" if l_idx == 1 else ("kanban-card kanban-card-done" if l_idx == 2 else "kanban-card")
+                h_cls = "handoff-chip handoff-chip-done" if l_idx == 2 else "handoff-chip"
+                h_prefix = "✅ Passed → " if l_idx == 2 else "Next MCM Team → "
+                st.markdown(f"""
+                <div class="{c_cls}">
+                    <div class="kanban-card-meta"><strong>{task['task_id']}</strong> • Est: ~{task['est_hrs']} hrs</div>
+                    <div class="kanban-card-title">{task['title']}</div>
+                    <div class="{h_cls}">{h_prefix}{task['next_arena']}</div>
+                </div>
+                """, unsafe_allow_html=True)
+
+                if l_idx == 0:
+                    if st.button("▶ Pull into Today's Focus", key=f"pull_{task['task_id']}", use_container_width=True):
+                        st.session_state.daily_tasks[real_t_idx]["status"] = DESIGNER_DAILY_LANES[1]
+                        st.session_state.demo_dirty = True
+                        st.toast(f"Pulled {task['task_id']} into Today's Focus!")
+                        st.rerun()
+                elif l_idx == 1:
+                    b_left, b_right = st.columns(2)
+                    if b_left.button("◀ Back", key=f"unpull_{task['task_id']}", use_container_width=True):
+                        st.session_state.daily_tasks[real_t_idx]["status"] = DESIGNER_DAILY_LANES[0]
+                        st.session_state.demo_dirty = True
+                        st.rerun()
+                    if b_right.button(f"✅ Done → Pass", key=f"done_{task['task_id']}", use_container_width=True, type="primary"):
+                        st.session_state.daily_tasks[real_t_idx]["status"] = DESIGNER_DAILY_LANES[2]
+                        st.session_state.demo_dirty = True
+                        st.toast(f"Completed {task['task_id']} & passed to {task['next_arena']}!")
+                        st.rerun()
+                elif l_idx == 2:
+                    if st.button("↩ Reopen Task", key=f"reopen_{task['task_id']}", use_container_width=True):
+                        st.session_state.daily_tasks[real_t_idx]["status"] = DESIGNER_DAILY_LANES[1]
+                        st.session_state.demo_dirty = True
+                        st.rerun()
 
     st.divider()
     c_blk, c_sym = st.columns(2, gap="large")
     with c_blk:
-        st.markdown("#### Step 3A — Flag or Clear a Card Impediment / Blocker")
-        blk_titles = [f"{i['id']}: {i['title']}" for i in st.session_state.backlog_items]
-        blk_idx = st.selectbox("Select Card:", range(len(blk_titles)), format_func=lambda x: blk_titles[x], key="eng_blk_sel")
-        curr_blk = st.session_state.backlog_items[blk_idx]["blocker"]
-        new_blk = st.text_input("Blocker / RFI Description (leave blank to mark On Track):", value=curr_blk, placeholder="e.g., Waiting on utility CT ratio approval")
+        st.markdown("#### Step 3A — Flag or Clear a Blocker / RFI on Active Requirement")
+        curr_blk = active_req["blocker"]
+        new_blk = st.text_input(
+            f"Blocker / RFI for {active_req['id']} (leave blank to mark On Track):",
+            value=curr_blk,
+            placeholder="e.g., Waiting on utility CT ratio approval",
+        )
         if st.button("🚨 Save Blocker Status", use_container_width=True):
-            st.session_state.backlog_items[blk_idx]["blocker"] = new_blk.strip()
+            st.session_state.backlog_items[active_req_idx]["blocker"] = new_blk.strip()
             st.session_state.demo_dirty = True
             st.toast("Updated blocker status on visual board!")
             st.rerun()
@@ -1144,12 +1619,12 @@ elif selected_key == "engineer":
 # =========================================================
 elif selected_key == "cross_team":
     render_view_guide(
-        title="Cross-Department Alignment & Live Visual Pipeline (Sales, Mechanical & Shop Floor)",
-        purpose="Gives Sales, Mechanical Engineering, Purchasing, and Shop-Floor leads a shared visual card board so handoffs happen cleanly before fabrication.",
+        title="Cross-Department Alignment & Live MCM Arena Board (Sales, Mechanical & Shop Floor)",
+        purpose="Gives Sales, Mechanical Engineering, Purchasing, and Enoch Shop-Floor leads a shared visual card board so handoffs happen cleanly before fabrication.",
         steps=[
             ("Gate 1 — Sales Input", "Verify that single-line diagrams, kAIC fault ratings, and NEMA footprints are locked before a job enters the engineering sprint."),
             ("Gate 2 — Mechanical Sync", "Confirm copper busbar phase clearances and 2D/3D Master Library footprints with Mechanical Engineering prior to sheet-metal release."),
-            ("Gate 3 — Visual Handoff Board", "Inspect the live 6-stage visual board below to see which lineups are approaching Long-Lead BOM Release or Fabrication Release."),
+            ("Gate 3 — Visual Arena Board", "Inspect the live 6-stage MCM Arena board below to see which lineups are approaching Long-Lead BOM Release or Enoch Fabrication."),
         ],
     )
 
@@ -1172,8 +1647,8 @@ elif selected_key == "cross_team":
         st.write("Every shop-floor redline updates the **Internal Peer QC Checklist** so the same issue never repeats twice.")
 
     st.divider()
-    st.markdown("#### Live Cross-Department Visual Card Board")
-    render_visual_kanban_board(board_key="cross_board")
+    st.markdown("#### Live Cross-Department MCM Arena Board")
+    render_visual_arena_board(board_key="cross_board")
 
 # =========================================================
 # VIEW 6: FIRST 90-DAY 'NO-SHOCK' ROLLOUT PLAN
@@ -1184,7 +1659,7 @@ elif selected_key == "rollout_90":
         purpose="Maximizes ROI on MCM's $50K/yr external library retainer and earns engineer buy-in by fixing daily friction first before introducing sprint metrics.",
         steps=[
             ("Days 1–30", "Centralize symbol requests to the $50K/yr external vendor (eliminating duplicate tickets), lock a shared library path, and baseline cycle times."),
-            ("Days 31–60", "Launch 10-minute QR standups, SMART sprint commitments, automated library-to-ERP Gate 1 BOM exports, and Peer QC checklists."),
+            ("Days 31–60", "Launch 10-minute QR standups, daily task pull-boards, automated library-to-ERP Gate 1 BOM exports, and Peer QC checklists."),
             ("Days 61–90", "Deliver predictable sprint velocity forecasts to Sales & Operations, pair engineers for cross-training, and connect BI reporting."),
         ],
     )
@@ -1195,8 +1670,8 @@ elif selected_key == "rollout_90":
         st.markdown("### Days 1–30: External Library SLA & Friction Removal")
         st.markdown("""
         * **Zero Process Shock:** Keep active deliveries moving without disrupting engineers with heavy meetings.
-        * **Govern the $50K/Yr External Library Team:** Route all symbol requests through a single deduplicated queue, pre-batch new parts during Contract Review, and enforce a 48-hr vendor SLA.
-        * **Visual Workflow Mapping:** Map all active LV/MV jobs onto the 6-stage switchgear card board to expose hidden bottlenecks.
+        * **Govern the $50K/Yr External Library Team:** Route all symbol requests through a single deduplicated queue, pre-batch new parts during Contract & Spec Intake, and enforce a 48-hr vendor SLA.
+        * **Visual Workflow Mapping:** Map all active LV/MV jobs onto the 6-stage MCM Arena board to expose hidden bottlenecks.
         * **Baseline Cycle Times:** Measure true days spent in Submittal Drafting, Customer Approval, and ERP BOM release.
         """)
         st.markdown("</div>", unsafe_allow_html=True)
@@ -1205,10 +1680,10 @@ elif selected_key == "rollout_90":
         st.markdown('<div class="role-card">', unsafe_allow_html=True)
         st.markdown("### Days 31–60: Cadence & Library-to-ERP Gates")
         st.markdown("""
-        * **10-Minute QR Daily Standups:** Fast, focused check-ins centered on moving cards and clearing blockers—not micromanagement.
-        * **SMART Sprint Commitments:** Break multi-week switchgear lineups into clear 1- or 2-week SMART milestones.
-        * **ERP Gate 1 (Automated Library BOMs):** Enforce eBOM extraction directly from verified external-library blocks into ERP for long-lead breakers and relays.
-        * **Peer QC Checklists:** Launch standardized schematic & Kirk-key interlock peer reviews before fabrication release.
+        * **10-Minute QR Daily Standups:** Fast, focused check-ins where designers pull achievable daily tasks and clear blockers—not micromanagement.
+        * **SMART Requirement Breakdown:** Break multi-week switchgear lineups into single-day tasks with explicit next-department handoff tags.
+        * **Long-Lead BOM Release (ERP):** Enforce eBOM extraction directly from verified external-library blocks into Oracle ERP for long-lead breakers and relays.
+        * **Peer QC & Mechanical Sync:** Launch standardized schematic, Kirk-key interlock, and busbar clearance reviews before fabrication release.
         """)
         st.markdown("</div>", unsafe_allow_html=True)
 
