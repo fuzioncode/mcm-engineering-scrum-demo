@@ -76,6 +76,47 @@ st.markdown("""
         letter-spacing: 0.03em;
     }
 
+    /* Recognition & Appreciation Cards (Theme-Proof Gold/Emerald Accents) */
+    .kudos-banner {
+        background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%) !important;
+        color: #0f172a !important;
+        border: 1px solid #fcd34d !important;
+        border-left: 6px solid #d97706 !important;
+        border-radius: 10px;
+        padding: 0.95rem 1.15rem;
+        margin-bottom: 0.85rem;
+    }
+    .kudos-banner h4, .kudos-banner p, .kudos-banner div, .kudos-banner span {
+        color: #0f172a !important;
+    }
+    .kudos-banner strong {
+        color: #92400e !important;
+    }
+    .badge-pill {
+        display: inline-block;
+        background-color: #fef3c7 !important;
+        color: #92400e !important;
+        border: 1px solid #f59e0b;
+        font-weight: 700;
+        font-size: 0.76rem;
+        padding: 2px 9px;
+        border-radius: 999px;
+        margin: 2px 4px 2px 0;
+    }
+    .shoutout-card {
+        background-color: #ffffff !important;
+        color: #0f172a !important;
+        border: 1px solid #e2e8f0 !important;
+        border-left: 4px solid #16a34a !important;
+        border-radius: 8px;
+        padding: 0.75rem 0.95rem;
+        margin-bottom: 0.55rem;
+        box-shadow: 0 1px 4px rgba(15, 23, 42, 0.06);
+    }
+    .shoutout-card div, .shoutout-card span, .shoutout-card strong {
+        color: #0f172a !important;
+    }
+
     /* AI Advisor Card (Theme-Proof) */
     .ai-insight-box {
         background-color: #f0f9ff !important;
@@ -106,7 +147,7 @@ st.markdown("""
         color: #0f172a !important;
     }
 
-    /* Active Designer Workbench Card (For Manager & COO Visibility) */
+    /* Active Designer Workbench Card */
     .workbench-card {
         background-color: #ffffff !important;
         color: #0f172a !important;
@@ -321,8 +362,14 @@ TASK_CATEGORIES = [
     "Spec Intake & Symbol Triage",
 ]
 
+REWARD_CATALOG = [
+    {"tier": "100 Pts", "reward": "☕ $25 Coffee / Lunch Gift Card", "desc": "Instant manager recognition for clean handoffs & peer help"},
+    {"tier": "250 Pts", "reward": "🕒 4 Hours Paid Flex / Early-Friday PTO", "desc": "Earned through First-Pass Peer QC streaks & on-time BOM releases"},
+    {"tier": "500 Pts", "reward": "🏆 $250 Quarterly Craftsmanship Spot Bonus + COO Spotlight", "desc": "Executive recognition for sustained quality, mentoring & innovation"},
+]
+
 # ---------------------------------------------------------
-# HELPER FUNCTIONS: QR, GUIDES, VIDEO, TELEMETRY & AI ADVISOR
+# HELPER FUNCTIONS: QR, GUIDES, VIDEO, TELEMETRY & RECOGNITION
 # ---------------------------------------------------------
 def make_qr_bytes(target_url: str) -> bytes:
     qr = qrcode.QRCode(
@@ -366,6 +413,23 @@ def get_req_task_stats(req_id: str) -> tuple[int, int]:
     tasks = [t for t in st.session_state.daily_tasks if t["req_id"] == req_id]
     done = sum(1 for t in tasks if t["status"] == DESIGNER_DAILY_LANES[2])
     return done, len(tasks)
+
+def add_kudos_entry(from_person: str, to_engineer: str, badge: str, message: str, pts: int = 25):
+    st.session_state.kudos_feed.insert(0, {
+        "time": "Just Now",
+        "from": from_person,
+        "to": to_engineer,
+        "badge": badge,
+        "message": message,
+        "pts": pts,
+        "coo_approved": "Byron Black" in from_person,
+    })
+    for e in st.session_state.engineers:
+        if e["name"] == to_engineer:
+            e["kudos_pts"] = e.get("kudos_pts", 0) + pts
+            if badge not in e["badges"]:
+                e["badges"].append(badge)
+    st.session_state.demo_dirty = True
 
 def build_task_timing_df() -> pd.DataFrame:
     rows = copy.deepcopy(st.session_state.historical_task_logs)
@@ -444,16 +508,110 @@ def generate_ai_decision_response(question: str) -> str:
         <ul>
             <li><strong>Hiring Signal:</strong> Team is at <strong>{util_pct}%</strong> capacity—healthy, with room to absorb Q1 growth once repetitive BOM tasks are automated.</li>
             <li><strong>Automation Priority:</strong> Target <strong>{top_overrun['task_type']}</strong> (<strong>+{top_overrun['Variance_%']}%</strong> time variance) for automated Master Library → Oracle ERP export.</li>
-            <li><strong>External Symbol Library ROI:</strong> Pre-sprint symbol batching has cut schematic drafting delays by ~25% and kept senior engineers focused on high-margin hyperscale & utility lineups.</li>
+            <li><strong>People & Craftsmanship Impact:</strong> First-pass Peer QC is at 91% with active peer recognition across all three engineers.</li>
         </ul>
         """
 
+def render_recognition_and_rewards_panel(role_mode: str, current_sender: str):
+    """
+    People-First Recognition & Reward System shared across COO, Manager, and Design Engineer views.
+    Celebrates quality craftsmanship, peer help, and reliability—proving people are the core of MCM.
+    """
+    st.markdown("""
+    <div class="kudos-banner">
+        <h4>🏆 People-First Recognition & Craftsmanship Rewards</h4>
+        <p style="margin:0;">
+            <strong>People are the core of MCM Engineering:</strong> Great engineering isn't just moving fast—it's clean schematics,
+            zero shop-floor RFIs, helping teammates, and reliable handoffs. Every completed milestone and peer shoutout builds
+            toward real recognition and tangible rewards.
+        </p>
+    </div>
+    """, unsafe_allow_html=True)
+
+    # 1. Engineer Impact & Badge Cards
+    eng_cols = st.columns(len(st.session_state.engineers), gap="medium")
+    for idx, eng in enumerate(st.session_state.engineers):
+        pts = eng.get("kudos_pts", 0)
+        next_tier = 250 if pts < 250 else (500 if pts < 500 else 500)
+        badges_html = "".join(f'<span class="badge-pill">{b}</span>' for b in eng.get("badges", []))
+        with eng_cols[idx]:
+            st.markdown(f"""
+            <div class="role-card">
+                <div style="font-weight:800; font-size:0.98rem;">👤 {eng['name']}</div>
+                <div style="font-size:0.84rem; margin:4px 0;"><strong>Recognition Balance:</strong> {pts} Impact Pts &nbsp;|&nbsp; <strong>First-Pass QC:</strong> {eng.get('first_pass_qc', '94%')}</div>
+                <div style="margin:6px 0;">{badges_html}</div>
+                <div style="font-size:0.8rem; color:#334155;"><strong>Recent Highlight:</strong> {eng.get('highlight', '')}</div>
+            </div>
+            """, unsafe_allow_html=True)
+            st.progress(min(pts / next_tier, 1.0), text=f"Reward Progress: {pts} / {next_tier} pts toward next reward tier")
+
+    st.divider()
+    c_wall, c_action = st.columns([1.35, 1.15], gap="large")
+
+    with c_wall:
+        st.markdown("#### 🌟 Live Team Appreciation & Recognition Wall")
+        for k_idx, k in enumerate(st.session_state.kudos_feed[:6]):
+            coo_tag = " &nbsp;🏅 <strong>COO Spot Award Endorsed</strong>" if k.get("coo_approved") else ""
+            st.markdown(f"""
+            <div class="shoutout-card">
+                <div style="font-size:0.82rem;"><strong>{k['to']}</strong> &nbsp;<span class="badge-pill">{k['badge']}</span> <span class="pts-chip">+{k['pts']} pts</span>{coo_tag}</div>
+                <div style="font-size:0.88rem; margin:4px 0;">"{k['message']}"</div>
+                <div style="font-size:0.76rem; color:#475569;">Recognized by <strong>{k['from']}</strong> • {k['time']}</div>
+            </div>
+            """, unsafe_allow_html=True)
+
+            if role_mode == "coo" and not k.get("coo_approved"):
+                if st.button(f"🏅 Endorse & Approve +50 Pt COO Spot Bonus for {k['to'].split(' (')[0]}", key=f"coo_endorse_{k_idx}", use_container_width=True):
+                    st.session_state.kudos_feed[k_idx]["coo_approved"] = True
+                    st.session_state.kudos_feed[k_idx]["pts"] += 50
+                    for e in st.session_state.engineers:
+                        if e["name"] == k["to"]:
+                            e["kudos_pts"] = e.get("kudos_pts", 0) + 50
+                    st.session_state.demo_dirty = True
+                    st.toast(f"COO Spot Award approved for {k['to']}!")
+                    st.rerun()
+
+    with c_action:
+        st.markdown("#### 🙌 Send Peer Shoutout or Award Recognition")
+        target_eng = st.selectbox(
+            "Recognize Teammate:",
+            [e["name"] for e in st.session_state.engineers],
+            key=f"kudos_to_{role_mode}",
+        )
+        badge_choice = st.selectbox(
+            "Recognition Category / Badge:",
+            [
+                "🎯 Zero-Redline Peer QC",
+                "🤝 Teammate Unblocker",
+                "⚡ On-Time ERP BOM Hero",
+                "📚 Master Library Champion",
+                "💡 Process Improvement Star",
+            ],
+            key=f"kudos_badge_{role_mode}",
+        )
+        pts_award = 50 if role_mode in ("manager", "coo") else 25
+        msg_txt = st.text_input(
+            "What did they do great?",
+            placeholder="e.g., Caught a CT ratio mismatch before submittal and helped Jordan finish on time",
+            key=f"kudos_msg_{role_mode}",
+        )
+        btn_txt = f"🏆 Award Recognition (+{pts_award} Pts)" if role_mode in ("manager", "coo") else f"🙌 Send Peer Shoutout (+{pts_award} Pts)"
+        if st.button(btn_txt, type="primary", use_container_width=True, key=f"kudos_btn_{role_mode}"):
+            if msg_txt.strip():
+                add_kudos_entry(
+                    from_person=current_sender,
+                    to_engineer=target_eng,
+                    badge=badge_choice,
+                    message=msg_txt.strip(),
+                    pts=pts_award,
+                )
+                st.toast(f"Recognition posted for {target_eng}!")
+                st.rerun()
+
+        st.markdown("#### 🎁 MCM Engineering Reward Tiers")
+        st.dataframe(pd.DataFrame(REWARD_CATALOG), use_container_width=True, hide_index=True)
+
 def render_active_workbench_snapshot(viewer_key: str):
-    """
-    Lightweight, zero-surveillance visibility panel for Manager & COO:
-    Shows each designer's active task, network/PDM folder path, active drawing/BOM file,
-    micro-checkpoint progress, 1-line status pulse, and a 1-click jump to inspect the demo file artifact.
-    """
     st.markdown("#### 👀 Live Designer Workbench Pulse (Zero-Surveillance File & Checkpoint Visibility)")
     st.caption(
         "Shows what each designer is actively working on right now—including their project folder path, active CAD/BOM file revision, "
@@ -793,7 +951,7 @@ def render_telemetry_and_ai_panel(panel_key: str):
         st.markdown(f'<div class="ai-insight-box">{generate_ai_decision_response(user_q)}</div>', unsafe_allow_html=True)
 
 # ---------------------------------------------------------
-# DEFAULT SEED DATA (WITH PROJECT FILE PATHS, CHECKPOINTS & ARTIFACTS)
+# DEFAULT SEED DATA (WITH RECOGNITION, BADGES & KUDOS WALL)
 # ---------------------------------------------------------
 DEFAULT_ERP_CONFIG = {
     "system": "Oracle ERP / NetSuite (MCM Standard)",
@@ -809,6 +967,10 @@ DEFAULT_ENGINEERS = [
         "capacity_hrs": 40,
         "assigned_hrs": 32,
         "velocity_avg": 18,
+        "kudos_pts": 310,
+        "first_pass_qc": "96%",
+        "badges": ["🎯 Zero-Redline Peer QC", "🤝 Mentor & Unblocker", "⚡ 15kV/38kV Lead"],
+        "highlight": "Delivered 15kV DC3 long-lead breaker BOM ahead of schedule with zero Peer QC redlines.",
         "skills": {
             "LV/EUSERC (UL 891)": 5,
             "MV Metal-Clad (38kV)": 5,
@@ -824,6 +986,10 @@ DEFAULT_ENGINEERS = [
         "capacity_hrs": 40,
         "assigned_hrs": 28,
         "velocity_avg": 13,
+        "kudos_pts": 235,
+        "first_pass_qc": "93%",
+        "badges": ["📚 Master Library Champion", "⚡ On-Time ERP BOM Hero"],
+        "highlight": "Standardized LS ELECTRIC Susol ACB SKU mapping across Oracle ERP Gate 1.",
         "skills": {
             "LV/EUSERC (UL 891)": 4,
             "MV Metal-Clad (38kV)": 3,
@@ -839,6 +1005,10 @@ DEFAULT_ENGINEERS = [
         "capacity_hrs": 40,
         "assigned_hrs": 24,
         "velocity_avg": 9,
+        "kudos_pts": 165,
+        "first_pass_qc": "91%",
+        "badges": ["🎯 Zero-Redline Peer QC", "💡 Fast Learner"],
+        "highlight": "Completed 4000A EUSERC utility CT compartment layout using Master Library blocks with zero utility exceptions.",
         "skills": {
             "LV/EUSERC (UL 891)": 4,
             "MV Metal-Clad (38kV)": 2,
@@ -848,6 +1018,36 @@ DEFAULT_ENGINEERS = [
         },
         "growth_plan": "Assemble EUSERC & UL 891 switchboards using standardized Master Library blocks; complete busbar clearance bootcamp.",
         "tool_need": "Locked read-only Master Library path + 12-point Peer QC schematic checklist",
+    },
+]
+
+DEFAULT_KUDOS_FEED = [
+    {
+        "time": "2 hrs ago",
+        "from": "Wes Johnson (Eng. Manager)",
+        "to": "Alex Rivera (Sr. Design Eng)",
+        "badge": "🎯 Zero-Redline Peer QC",
+        "message": "Cleanest 15kV Main-Tie-Main busbar clearance & Kirk interlock package this quarter—zero shop-floor RFIs.",
+        "pts": 50,
+        "coo_approved": True,
+    },
+    {
+        "time": "Yesterday",
+        "from": "Alex Rivera (Sr. Design Eng)",
+        "to": "Jordan Vance (Design Eng II)",
+        "badge": "📚 Master Library Champion",
+        "message": "Pre-batched all LS ELECTRIC Susol ACB symbols and verified Oracle SKUs before Purchasing's cutoff.",
+        "pts": 25,
+        "coo_approved": False,
+    },
+    {
+        "time": "2 days ago",
+        "from": "Jordan Vance (Design Eng II)",
+        "to": "Taylor Brooks (Jr. Design Eng)",
+        "badge": "⚡ On-Time ERP BOM Hero",
+        "message": "Nailed the 4000A EUSERC utility metering section on the first pass—saved 3 hours of Peer QC rework.",
+        "pts": 25,
+        "coo_approved": False,
     },
 ]
 
@@ -1305,6 +1505,7 @@ DEFAULT_FRICTION_LOGS = [
 def init_or_reset_demo_state(reset_to_hub: bool = False):
     st.session_state.erp_config = copy.deepcopy(DEFAULT_ERP_CONFIG)
     st.session_state.engineers = copy.deepcopy(DEFAULT_ENGINEERS)
+    st.session_state.kudos_feed = copy.deepcopy(DEFAULT_KUDOS_FEED)
     st.session_state.backlog_items = copy.deepcopy(DEFAULT_BACKLOG_ITEMS)
     st.session_state.daily_tasks = copy.deepcopy(DEFAULT_DAILY_TASKS)
     st.session_state.sprint_history = copy.deepcopy(DEFAULT_SPRINT_HISTORY)
@@ -1320,7 +1521,7 @@ def init_or_reset_demo_state(reset_to_hub: bool = False):
 if "base_app_url" not in st.session_state:
     st.session_state.base_app_url = "https://mcm-scrum-demo.streamlit.app"
 
-if "backlog_items" not in st.session_state or "daily_tasks" not in st.session_state or "checkpoints" not in st.session_state.daily_tasks[0]:
+if "backlog_items" not in st.session_state or "kudos_feed" not in st.session_state:
     init_or_reset_demo_state(reset_to_hub=False)
 
 # ---------------------------------------------------------
@@ -1328,9 +1529,9 @@ if "backlog_items" not in st.session_state or "daily_tasks" not in st.session_st
 # ---------------------------------------------------------
 VIEW_OPTIONS = {
     "hub": "📱 Presentation QR Hub (Start Here)",
-    "coo": "🏢 Byron Black (COO / Executive & ERP Bridge)",
-    "manager": "🧭 Wes Johnson (Engineering Manager & AI Stats)",
-    "engineer": "⚡ Design Engineer (Daily Tasks & File Links)",
+    "coo": "🏢 Byron Black (COO / Executive & Recognition)",
+    "manager": "🧭 Wes Johnson (Engineering Manager & Rewards)",
+    "engineer": "⚡ Design Engineer (Daily Tasks & Recognition)",
     "artifact": "📄 Live Project File / Drawing Preview (Demo Link)",
     "cross_team": "🤝 Cross-Team MCM Sync (Sales, Mech & Fab)",
     "rollout_90": "🗓️ First 90-Day 'No-Shock' Rollout Plan",
@@ -1397,11 +1598,11 @@ st.markdown(f"""
 if selected_key == "hub":
     render_view_guide(
         title="How to Navigate This Interactive Prototype",
-        purpose="Connects MCM's external symbol library workflow, Design Engineering daily tasks, zero-surveillance file/folder visibility, and AI decision analytics.",
+        purpose="Connects MCM's external symbol library workflow, Design Engineering daily tasks, zero-surveillance file visibility, AI decision analytics, and people-first recognition.",
         steps=[
             ("Step 1 — Scan", "Point a phone camera at the Master QR Code on the left (or any Role QR Code on the right) to launch that perspective on mobile."),
-            ("Step 2 — Test File Links & Checkpoints", "In the Design Engineer view, update a file revision, check off sub-deliverables, or click any file link to preview the live drawing/BOM artifact."),
-            ("Step 3 — Reset Anytime", "Click 'Reset Demo to Default State' in the left sidebar to restore all baseline projects, tasks, and sprint stats."),
+            ("Step 2 — Test Recognition & Workflows", "Complete tasks, send peer kudos, or endorse COO Spot Awards in any view to see how the system celebrates engineering craftsmanship."),
+            ("Step 3 — Reset Anytime", "Click 'Reset Demo to Default State' in the left sidebar to restore all baseline projects, tasks, and recognition points."),
         ],
     )
 
@@ -1415,16 +1616,16 @@ if selected_key == "hub":
         st.image(make_qr_bytes(hub_url), width=230)
         st.code(hub_url, language="text")
         st.markdown(
-            "**Live Sync:** Every role shares live telemetry—checking off sub-milestones, updating file notes, or completing daily tasks immediately updates the Manager and COO Workbench Pulse."
+            "**People-First Design:** Built to recognize craftsmanship, peer teamwork, and reliability—giving designers real rewards and leadership clear visibility without micromanagement."
         )
         st.markdown("</div>", unsafe_allow_html=True)
 
     with col_roles:
         r1, r2 = st.columns(2)
         role_cards = [
-            ("coo", "🏢 Byron Black (COO / Executive)", "See the Live Designer Workbench Pulse (active files & checkpoints), Sprint Telemetry, AI Advisor, and Oracle ERP staging."),
-            ("manager", "🧭 Wes Johnson (Eng. Manager)", "Visual MCM Arena board, Live Designer Workbench Pulse, task-type cycle times, AI Decision Advisor, and coaching."),
-            ("engineer", "⚡ Design Engineer (Daily Tasks)", "Click a Requirement Card, pull daily tasks, check off sub-milestones, link your working CAD/BOM file, and pass to next team."),
+            ("coo", "🏢 Byron Black (COO / Executive)", "View Live Workbench Pulse, approve COO Spot Awards, inspect AI Sprint Telemetry, and test Oracle ERP staging."),
+            ("manager", "🧭 Wes Johnson (Eng. Manager)", "Visual MCM Arena board, award recognition & kudos, inspect task-type cycle times, and coach engineer growth."),
+            ("engineer", "⚡ Design Engineer (Daily Tasks)", "Pull daily tasks, share working file links & checkpoints, earn Impact Points & badges, and send peer shoutouts."),
             ("artifact", "📄 Live File / Artifact Preview", "Jump directly into sample switchgear 3-line schematics, ERP eBOMs, and mechanical clearance sheets linked from task cards."),
         ]
         for idx, (r_key, r_title, r_desc) in enumerate(role_cards):
@@ -1447,16 +1648,16 @@ if selected_key == "hub":
                 st.write("")
 
 # =========================================================
-# VIEW 2: BYRON BLACK (COO / EXECUTIVE & ERP BRIDGE)
+# VIEW 2: BYRON BLACK (COO / EXECUTIVE & RECOGNITION)
 # =========================================================
 elif selected_key == "coo":
     render_view_guide(
-        title="Executive Throughput, Live Workbench Pulse & ERP Bridge (COO View)",
-        purpose="Gives leadership effortless visibility into active engineering files, sprint velocity, task-type cycle times, and validated ERP BOM staging without micromanaging designers.",
+        title="Executive Throughput, People Recognition & ERP Bridge (COO View)",
+        purpose="Connects operational throughput with people-first recognition—allowing executive leadership to spot great craftsmanship, approve spot awards, and track AI telemetry.",
         steps=[
-            ("Step 1 — Check Live Workbench Pulse", "Use Tab 1 to see what each designer is working on right now—including their folder path, file revision, checkpoint %, and 1-click file preview."),
-            ("Step 2 — Test ERP Sync & AI Telemetry", "Use Tabs 2 & 3 to simulate validated eBOM-to-ERP staging, inspect multi-sprint velocity, and ask AI hiring/automation questions."),
-            ("Step 3 — Inspect MCM Arena Board", "Use Tab 4 to see all active switchgear lineups moving across MCM departments."),
+            ("Step 1 — People & Spot Awards", "Use Tab 1 to see engineer Impact Points, earned craftsmanship badges, and endorse peer shoutouts with a +50 pt COO Spot Bonus."),
+            ("Step 2 — Live Workbench & ERP Staging", "Use Tabs 2 & 3 to inspect active CAD/BOM files without micromanagement and test validated eBOM-to-ERP staging."),
+            ("Step 3 — AI Telemetry & Arena Board", "Use Tabs 4 & 5 to ask AI questions about hiring/automation and inspect the 6-stage MCM Arena board."),
         ],
     )
 
@@ -1464,21 +1665,25 @@ elif selected_key == "coo":
 
     open_blockers = sum(1 for i in st.session_state.backlog_items if i["blocker"].strip())
     synced_count = sum(1 for i in st.session_state.backlog_items if i["erp_synced"])
-    total_pts = sum(i["story_points"] for i in st.session_state.backlog_items)
+    total_kudos = sum(e.get("kudos_pts", 0) for e in st.session_state.engineers)
 
     m1, m2, m3, m4 = st.columns(4)
-    m1.metric("External Library Impact", "~1,150 Eng Hrs Saved", "38-Hr Avg Vendor SLA")
-    m2.metric("ERP BOM Gate Synced", f"{synced_count} / {len(st.session_state.backlog_items)}", "Auto-Extracted from Library")
-    m3.metric("First-Pass Peer QC Rate", "91%", "-38% Shop-Floor RFIs")
-    m4.metric("Active Sprint Scope", f"{total_pts} pts", f"{open_blockers} Blocker(s) Escalated")
+    m1.metric("Team Impact Points Earned", f"{total_kudos} pts", "3 Engineers Recognized")
+    m2.metric("First-Pass Peer QC Rate", "91%", "-38% Shop-Floor RFIs")
+    m3.metric("ERP BOM Gate Synced", f"{synced_count} / {len(st.session_state.backlog_items)}", "Auto-Extracted from Library")
+    m4.metric("External Library Impact", "~1,150 Eng Hrs Saved", f"{open_blockers} Open Blocker(s)")
 
     st.divider()
-    tab_pulse, tab_erp, tab_stats, tab_board = st.tabs([
-        "👀 1. Live Designer Workbench Pulse",
-        "🔌 2. Live ERP Bridge & Library Gate",
-        "🤖 3. Sprint Telemetry & AI Advisor",
-        "🗂️ 4. Live Visual MCM Arena Board",
+    tab_kudos, tab_pulse, tab_erp, tab_stats, tab_board = st.tabs([
+        "🏆 1. People & Spot Awards",
+        "👀 2. Live Designer Workbench Pulse",
+        "🔌 3. Live ERP Bridge & Library Gate",
+        "🤖 4. Sprint Telemetry & AI Advisor",
+        "🗂️ 5. Live Visual MCM Arena Board",
     ])
+
+    with tab_kudos:
+        render_recognition_and_rewards_panel(role_mode="coo", current_sender="Byron Black (COO)")
 
     with tab_pulse:
         render_active_workbench_snapshot(viewer_key="coo_wb")
@@ -1564,28 +1769,29 @@ elif selected_key == "coo":
         render_visual_arena_board(board_key="coo_board")
 
 # =========================================================
-# VIEW 3: WES JOHNSON (ENGINEERING MANAGER & AI STATS)
+# VIEW 3: WES JOHNSON (ENGINEERING MANAGER & REWARDS)
 # =========================================================
 elif selected_key == "manager":
     render_view_guide(
-        title="Engineering Manager Command Center (Workbench Pulse, Arena Board & AI Telemetry)",
-        purpose="Gives you instant, non-intrusive visibility into every designer's active file, folder path, and sub-checkpoint progress while tracking sprint stats for hiring, training, and automation.",
+        title="Engineering Manager Command Center (Workbench Pulse, Recognition & AI Stats)",
+        purpose="Balances clear operational visibility with active recognition—so engineers know their craftsmanship, peer help, and clean handoffs are noticed and rewarded.",
         steps=[
-            ("Step 1 — Check Live Workbench & Arena Board", "Use Tab 1 to see each designer's active drawing/BOM file, folder path, checkpoint %, and 1-click file preview right above the 6-stage MCM Arena board."),
-            ("Step 2 — Sprint Stats & AI Decision Advisor", "Use Tab 2 to inspect multi-sprint velocity, estimated vs. actual task times, and ask AI questions on hiring, training, or automation."),
-            ("Step 3 — Assign Value, Add Tasks & Coach", "Use Tabs 3–6 to score Business Value, break out daily tasks with folder paths, coach engineer skills, and manage the external symbol library queue."),
+            ("Step 1 — Workbench Pulse & MCM Arena Board", "Use Tab 1 to monitor active files, checkpoints, and the 6-stage MCM Arena board across all designers."),
+            ("Step 2 — Recognize & Reward Great Work", "Use Tab 2 to award Impact Points, badges, and reward tiers for zero-redline Peer QC, on-time BOMs, and peer mentoring."),
+            ("Step 3 — AI Telemetry, Assignments & Coaching", "Use Tabs 3–7 to analyze cycle-time stats, assign Business Value, add daily tasks, and manage the external library SLA."),
         ],
     )
 
     render_video_guide("🎬 Watch Quick Video Guide: Engineering Manager Daily & Sprint Workflow", "manager_walkthrough.mp4")
 
-    t_board, t_stats, t_assign, t_new, t_skills, t_tools = st.tabs([
-        "🗂️ 1. Workbench Pulse & Arena Board",
-        "🤖 2. Sprint Stats & AI Advisor",
-        "🎯 3. Assign Value & Fit",
-        "➕ 4. Add Requirement & Tasks",
-        "📈 5. Competency & Coaching",
-        "🛠️ 6. External Library SLA",
+    t_board, t_kudos, t_stats, t_assign, t_new, t_skills, t_tools = st.tabs([
+        "🗂️ 1. Workbench & Arena Board",
+        "🏆 2. Recognize & Reward Team",
+        "🤖 3. Sprint Stats & AI Advisor",
+        "🎯 4. Assign Value & Fit",
+        "➕ 5. Add Requirement & Tasks",
+        "📈 6. Competency & Coaching",
+        "🛠️ 7. External Library SLA",
     ])
 
     with t_board:
@@ -1602,6 +1808,9 @@ elif selected_key == "manager":
             st.write("")
             st.caption("Each card shows the assigned designer, completed daily tasks count, Story Points, Business Value, and live Blocker status.")
         render_visual_arena_board(board_key="mgr_board", filter_owner=designer_filter)
+
+    with t_kudos:
+        render_recognition_and_rewards_panel(role_mode="manager", current_sender="Wes Johnson (Eng. Manager)")
 
     with t_stats:
         render_telemetry_and_ai_panel(panel_key="mgr_stats")
@@ -1739,7 +1948,9 @@ elif selected_key == "manager":
         for e in st.session_state.engineers:
             row = {
                 "Engineer": e["name"],
-                "Avg Sprint Velocity": f"{e['velocity_avg']} pts",
+                "Impact Pts": f"🏆 {e.get('kudos_pts', 0)}",
+                "First-Pass QC": e.get("first_pass_qc", "92%"),
+                "Avg Velocity": f"{e['velocity_avg']} pts",
                 "Load": f"{e['assigned_hrs']}/{e['capacity_hrs']} hrs",
             }
             row.update(e["skills"])
@@ -1762,16 +1973,16 @@ elif selected_key == "manager":
         st.dataframe(pd.DataFrame(st.session_state.friction_logs), use_container_width=True, hide_index=True)
 
 # =========================================================
-# VIEW 4: DESIGN ENGINEER (2-TIER: REQUIREMENT -> DAILY TASKS + FILE LINKS)
+# VIEW 4: DESIGN ENGINEER (DAILY TASKS + RECOGNITION & REWARDS)
 # =========================================================
 elif selected_key == "engineer":
     render_view_guide(
-        title="Design Engineer Daily Workspace (Requirement Cards → Daily Tasks & File Links)",
-        purpose="Lets designers share their active folder path, drawing revision, and sub-checkpoint progress in 5 seconds—giving managers and the COO clear visibility with zero screen monitoring.",
+        title="Design Engineer Daily Workspace (Daily Tasks, File Visibility & Recognition)",
+        purpose="Makes daily engineering progress effortless to share while automatically crediting Impact Points, craftsmanship badges, and peer shoutouts for great work.",
         steps=[
-            ("Step 1 — Tap Your Name & Select a Requirement Card", "Pick your name below, then click any active Switchgear Requirement Card to load its achievable daily tasks."),
-            ("Step 2 — Pull a Task, Check Off Milestones & Share File/Note", "In 'Today's Focus', check off quick sub-deliverables, update your working file name or 1-line note, or click the file link to preview the demo artifact."),
-            ("Step 3 — Log Actual Hours & Pass to Next Team", "Click '✅ Done → Pass' to route the completed deliverable to Purchasing, Mechanical, or Peer QC, then release the full lineup once all tasks finish."),
+            ("Step 1 — Check In & See Your Recognition Card", "Tap your name below to see your Impact Points, earned badges, reward tier progress, and active Requirement Cards."),
+            ("Step 2 — Pull Daily Task, Update File/Checkpoints & Earn Points", "Pull a task into 'Today's Focus', update your working file or sub-checkpoints, and click '✅ Done → Pass' to earn +25 Impact Points automatically."),
+            ("Step 3 — Send a Peer Shoutout", "Scroll down anytime to recognize a teammate who helped unblock a drawing, symbol, or Peer QC check."),
         ],
     )
 
@@ -1783,17 +1994,35 @@ elif selected_key == "engineer":
             "Step 1A — Quick QR Standup Check-In (Tap Your Name):",
             [e["name"] for e in st.session_state.engineers],
         )
-        eng_profile = next(e for e in st.session_state.engineers if e["name"] == active_eng)
+        eng_idx = next(idx for idx, e in enumerate(st.session_state.engineers) if e["name"] == active_eng)
+        eng_profile = st.session_state.engineers[eng_idx]
         my_reqs = [i for i in st.session_state.backlog_items if i["owner"] == active_eng]
         if not my_reqs:
             my_reqs = st.session_state.backlog_items
         st.progress(
             eng_profile["assigned_hrs"] / eng_profile["capacity_hrs"],
-            text=f"Sprint Capacity: {eng_profile['assigned_hrs']} / {eng_profile['capacity_hrs']} hrs allocated • {len(my_reqs)} Active Requirement Card(s)",
+            text=f"Sprint Capacity: {eng_profile['assigned_hrs']} / {eng_profile['capacity_hrs']} hrs allocated • 🏆 {eng_profile.get('kudos_pts', 0)} Impact Points",
         )
     with c_qr:
         st.caption("Standup QR (`?view=engineer`)")
         st.image(make_qr_bytes(f"{st.session_state.base_app_url.rstrip('/')}/?view=engineer"), width=105)
+
+    # Personal Recognition & Reward Banner for the Logged-In Designer
+    my_pts = eng_profile.get("kudos_pts", 0)
+    next_goal = 250 if my_pts < 250 else 500
+    reward_name = "4 Hours Paid Flex / Early-Friday PTO" if my_pts < 250 else "$250 Quarterly Craftsmanship Spot Bonus"
+    badges_str = "".join(f'<span class="badge-pill">{b}</span>' for b in eng_profile.get("badges", []))
+    st.markdown(f"""
+    <div class="kudos-banner">
+        <div style="display:flex; justify-content:space-between; flex-wrap:wrap; align-items:center;">
+            <div>
+                <strong>🏆 Your Craftsmanship & Recognition Card ({active_eng.split(' (')[0]}):</strong> &nbsp;
+                <span><strong>{my_pts} Impact Pts</strong> ({next_goal - my_pts} pts away from <em>{reward_name}</em>)</span>
+            </div>
+            <div>{badges_str}</div>
+        </div>
+    </div>
+    """, unsafe_allow_html=True)
 
     st.divider()
 
@@ -1845,10 +2074,11 @@ elif selected_key == "engineer":
         if curr_stage_i < len(MCM_ARENA_STAGES) - 1:
             next_arena_name = MCM_ARENA_STAGES[curr_stage_i + 1]
             st.success(f"🎉 All {total_cnt} daily tasks for **{active_req['id']}** are complete! Ready to pass to **{next_arena_name}**.")
-            if st.button(f"🚀 Release {active_req['id']} Package → {next_arena_name}", type="primary", use_container_width=True):
+            if st.button(f"🚀 Release {active_req['id']} Package → {next_arena_name} (+50 Bonus Pts)", type="primary", use_container_width=True):
                 st.session_state.backlog_items[active_req_idx]["stage"] = next_arena_name
+                st.session_state.engineers[eng_idx]["kudos_pts"] = st.session_state.engineers[eng_idx].get("kudos_pts", 0) + 50
                 st.session_state.demo_dirty = True
-                st.toast(f"Released {active_req['id']} to {next_arena_name}!")
+                st.toast(f"Released {active_req['id']} to {next_arena_name} & earned +50 Impact Pts!")
                 st.rerun()
         else:
             st.success(f"✅ **{active_req['id']}** has already been released to **{active_req['stage']}**!")
@@ -1856,7 +2086,7 @@ elif selected_key == "engineer":
     st.divider()
 
     # TIER 2: 3-COLUMN DAILY ACHIEVABLE TASK BOARD WITH FILE/FOLDER & CHECKPOINTS
-    st.markdown(f"#### Step 2 — Achievable Daily Tasks for `{active_req['id']}` (Pull → Update File/Checkpoints → Pass to Next Team)")
+    st.markdown(f"#### Step 2 — Achievable Daily Tasks for `{active_req['id']}` (Pull → Update File/Checkpoints → Earn +25 Pts on Handoff)")
 
     req_tasks = [t for t in st.session_state.daily_tasks if t["req_id"] == active_req["id"]]
 
@@ -1876,9 +2106,9 @@ elif selected_key == "engineer":
                 h_cls = "handoff-chip handoff-chip-done" if l_idx == 2 else "handoff-chip"
                 h_prefix = "✅ Passed → " if l_idx == 2 else "Next MCM Team → "
                 time_label = (
-                    f"Est: {task['est_hrs']}h | Actual: {task.get('actual_hrs', task['est_hrs'])}h"
+                    f"Est: {task['est_hrs']}h | Actual: {task.get('actual_hrs', task['est_hrs'])}h • +25 Pts Earned"
                     if l_idx == 2
-                    else f"Est: ~{task['est_hrs']} hrs"
+                    else f"Est: ~{task['est_hrs']} hrs • +25 Impact Pts"
                 )
                 st.markdown(f"""
                 <div class="{c_cls}">
@@ -1903,7 +2133,6 @@ elif selected_key == "engineer":
                         st.rerun()
                 elif l_idx == 1:
                     with st.expander("📂 Share Working File, Checkpoints & 1-Line Pulse", expanded=True):
-                        # Quick sub-checkpoints
                         checks = task.get("checkpoints", [])
                         for c_i, chk in enumerate(checks):
                             new_val = st.checkbox(chk["label"], value=chk["done"], key=f"chk_{task['task_id']}_{c_i}")
@@ -1940,19 +2169,23 @@ elif selected_key == "engineer":
                         st.session_state.daily_tasks[real_t_idx]["status"] = DESIGNER_DAILY_LANES[0]
                         st.session_state.demo_dirty = True
                         st.rerun()
-                    if b_right.button("✅ Done → Pass", key=f"done_{task['task_id']}", use_container_width=True, type="primary"):
+                    if b_right.button("✅ Done (+25 Pts)", key=f"done_{task['task_id']}", use_container_width=True, type="primary"):
                         for c_item in st.session_state.daily_tasks[real_t_idx].get("checkpoints", []):
                             c_item["done"] = True
                         st.session_state.daily_tasks[real_t_idx]["actual_hrs"] = logged_hrs
                         st.session_state.daily_tasks[real_t_idx]["status"] = DESIGNER_DAILY_LANES[2]
+                        st.session_state.engineers[eng_idx]["kudos_pts"] = st.session_state.engineers[eng_idx].get("kudos_pts", 0) + 25
                         st.session_state.demo_dirty = True
-                        st.toast(f"Logged {logged_hrs}h & passed {task['task_id']} to {task['next_arena']}!")
+                        st.toast(f"Earned +25 Impact Pts & passed {task['task_id']} to {task['next_arena']}!")
                         st.rerun()
                 elif l_idx == 2:
                     if st.button("↩ Reopen Task", key=f"reopen_{task['task_id']}", use_container_width=True):
                         st.session_state.daily_tasks[real_t_idx]["status"] = DESIGNER_DAILY_LANES[1]
                         st.session_state.demo_dirty = True
                         st.rerun()
+
+    st.divider()
+    render_recognition_and_rewards_panel(role_mode="engineer", current_sender=active_eng)
 
     st.divider()
     c_blk, c_sym = st.columns(2, gap="large")
@@ -2101,23 +2334,23 @@ elif selected_key == "cross_team":
 elif selected_key == "rollout_90":
     render_view_guide(
         title="First 90-Day 'No-Shock' Implementation Roadmap",
-        purpose="Maximizes ROI on MCM's external symbol library partnership and earns engineer buy-in by fixing daily friction first before introducing sprint metrics.",
+        purpose="Builds trust with the design engineering team first—fixing daily friction, recognizing craftsmanship, and introducing sprint metrics without disrupting Enoch deliveries.",
         steps=[
-            ("Days 1–30", "Centralize symbol requests to the external library team (eliminating duplicate tickets), lock a shared library path, and baseline cycle times."),
-            ("Days 31–60", "Launch 10-minute QR standups, daily task pull-boards with file/folder links, automated library-to-ERP Gate 1 BOM exports, and Peer QC checklists."),
-            ("Days 61–90", "Deliver predictable sprint velocity forecasts to Sales & Operations, pair engineers for cross-training, and connect AI/BI cycle-time reporting."),
+            ("Days 1–30", "Centralize symbol requests to the external library team, lock a shared library path, and launch peer kudos & zero-surveillance file links."),
+            ("Days 31–60", "Launch 10-minute QR standups, daily task pull-boards, automated library-to-ERP Gate 1 BOM exports, and Peer QC checklists."),
+            ("Days 61–90", "Deliver predictable sprint velocity forecasts to Sales & Operations, pair engineers for cross-training, and tie quarterly craftsmanship awards to BI stats."),
         ],
     )
 
     p1, p2, p3 = st.columns(3, gap="medium")
     with p1:
         st.markdown('<div class="role-card">', unsafe_allow_html=True)
-        st.markdown("### Days 1–30: External Library SLA & Friction Removal")
+        st.markdown("### Days 1–30: External Library SLA & People First")
         st.markdown("""
         * **Zero Process Shock:** Keep active deliveries moving without disrupting engineers with heavy meetings.
-        * **Govern the External Symbol Library Team:** Route all symbol requests through a single deduplicated queue, pre-batch new parts during Contract & Spec Intake, and enforce a 48-hr vendor SLA.
-        * **Visual Workflow Mapping:** Map all active LV/MV jobs onto the 6-stage MCM Arena board with standardized Vault folder/file links.
-        * **Baseline Cycle Times:** Begin logging estimated vs. actual task-type hours to pinpoint automation candidates.
+        * **People-First Recognition:** Launch peer shoutouts and craftsmanship badges so engineers see the system celebrates quality work, not micromanagement.
+        * **Govern the External Symbol Library Team:** Route all symbol requests through a single deduplicated queue, pre-batch new parts during Contract & Spec Intake, and enforce a 48-hr SLA.
+        * **Visual Workflow & File Links:** Map active LV/MV jobs onto the 6-stage MCM Arena board with standardized Vault folder/file links.
         """)
         st.markdown("</div>", unsafe_allow_html=True)
 
@@ -2134,10 +2367,10 @@ elif selected_key == "rollout_90":
 
     with p3:
         st.markdown('<div class="role-card">', unsafe_allow_html=True)
-        st.markdown("### Days 61–90: Velocity, Pairing & AI/BI Sync")
+        st.markdown("### Days 61–90: Velocity, Pairing & Spot Awards")
         st.markdown("""
         * **Predictable Sprint Velocity:** Give Byron, Sales, and Production reliable engineering capacity forecasts for the new Enoch plant.
         * **Skill-Matrix Cross-Training:** Pair senior and junior engineers on targeted sub-assemblies to eliminate single points of failure.
-        * **AI Telemetry & ERP/BI Integration:** Use multi-sprint velocity, Business Value, and task-type cycle times to justify new hires, target training, and automate repetitive CAD/BOM steps.
+        * **AI Telemetry & Quarterly Craftsmanship Awards:** Use sprint velocity, first-pass QC, and cycle-time stats to guide hiring/automation and award quarterly COO spot bonuses.
         """)
         st.markdown("</div>", unsafe_allow_html=True)
